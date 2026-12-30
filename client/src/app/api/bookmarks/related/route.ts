@@ -35,13 +35,14 @@ export async function POST(req: NextRequest) {
   try {
     // shortcut: scores the newest 500 saves in memory; move to database search if archives outgrow it
     const saved = await prisma.bookmark.findMany({
-      where: { userId: user.id, url: { not: url.href } },
+      where: { userId: user.id },
       orderBy: { createdAt: "desc" },
       take: 500,
       select: { id: true, url: true, title: true, tags: { select: { name: true } } },
     });
     return NextResponse.json(
-      rankRelated(page, saved).map(({ id, url, title }) => ({ id, url, title })),
+      // Excluded here, not in the query, so the address never reaches database or error logs
+      rankRelated(page, saved.filter((s) => s.url !== url.href)).map(({ id, url, title }) => ({ id, url, title })),
     );
   } catch (err) {
     console.error("Failed to find related saves:", err);

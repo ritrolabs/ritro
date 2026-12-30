@@ -35,9 +35,10 @@ describe("POST /api/bookmarks/related", () => {
   it("searches only the caller's saves, excluding this page", async () => {
     findMany.mockResolvedValue([
       { id: "b1", url: "https://a.com", title: "Cheat sheet", tags: [{ name: "sql" }] },
+      { id: "b2", url: "https://example.com/x", title: "This page", tags: [{ name: "sql" }] },
     ]);
     const res = await ask({ url: "https://example.com/x", title: "SQL joins" });
-    expect(findMany.mock.calls[0][0].where).toEqual({ userId: "user-1", url: { not: "https://example.com/x" } });
+    expect(findMany.mock.calls[0][0].where).toEqual({ userId: "user-1" });
     await expect(res.json()).resolves.toEqual([{ id: "b1", url: "https://a.com", title: "Cheat sheet" }]);
   });
 });
