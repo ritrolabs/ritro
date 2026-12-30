@@ -11,6 +11,7 @@ const signupBtn = document.getElementById("signup-btn");
 const togglePasswordBtn = document.getElementById("toggle-password");
 const logoutBtn = document.getElementById("logout-btn");
 const saveBtn = document.getElementById("save-btn");
+const importBtn = document.getElementById("import-btn");
 const saveStatus = document.getElementById("save-status");
 const bookmarksList = document.getElementById("bookmarks-list");
 const userEmailSpan = document.getElementById("user-email");
@@ -245,6 +246,40 @@ saveBtn.addEventListener("click", async () => {
   } finally {
     saveBtn.textContent = "Save this page";
     saveBtn.disabled = false;
+  }
+});
+
+// ── CHROME BOOKMARKS IMPORT ───────────────────────────────────────────────────
+// Walks Chrome's bookmark tree and returns every http(s) URL, without duplicates.
+function collectHttpUrls(node, urls = new Set()) {
+  if (node.url && /^https?:\/\//.test(node.url)) urls.add(node.url);
+  for (const child of node.children || []) collectHttpUrls(child, urls);
+  return urls;
+}
+
+importBtn.addEventListener("click", async () => {
+  importBtn.disabled = true;
+  try {
+    const [root] = await chrome.bookmarks.getTree();
+    const urls = [...collectHttpUrls(root)];
+    let saved = 0;
+    for (const [i, url] of urls.entries()) {
+      importBtn.textContent = `Importing ${i + 1} of ${urls.length}...`;
+      try {
+        await saveBookmark(url);
+        saved++;
+      } catch (e) {
+        if (e.status === 401) return showAuthView();
+        // One bad URL should not stop the whole import
+      }
+      // Pause between saves so the server's rate limit is not hit
+      await new Promise((r) => setTimeout(r, 1100));
+    }
+    showSaveStatus(`Imported ${saved} of ${urls.length} bookmarks`, "success");
+    await refreshList();
+  } finally {
+    importBtn.textContent = "Import Chrome bookmarks";
+    importBtn.disabled = false;
   }
 });
 
