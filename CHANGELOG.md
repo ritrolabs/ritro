@@ -13,6 +13,7 @@ First release under the Ritro name. The product was previously called Recall.
 - **Privacy policy and terms of service** at `/privacy` and `/terms`, linked from the footer and sign-in page (#62).
 - **Third-party notices** for bundled fonts and notable dependency licences (#62).
 - **Unit tests** with Vitest, now run in CI (#65).
+- **Related saves in the extension.** Click the button to see up to three of your saves that match the page you are on. Nothing is checked until you click.
 
 ### Changed
 
