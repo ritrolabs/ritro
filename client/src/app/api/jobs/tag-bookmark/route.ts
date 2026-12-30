@@ -32,26 +32,36 @@ async function handler(req: Request) {
   const collection = collectionIndex === null ? null : collections[collectionIndex];
 
   // Only one delivery can move this row out of pending, and only that one adds tags
-  await prisma.$transaction(async (tx) => {
+  const claimed = await prisma.$transaction(async (tx) => {
     const { count } = await tx.bookmark.updateMany({
       where: { id: bookmarkId, taggingStatus: "pending" },
       data: { taggingStatus: tagNames.length > 0 ? "tagged" : "empty" },
     });
-    if (count !== 1) return;
+    if (count !== 1) return false;
     if (tagNames.length > 0) {
       await tx.tag.createMany({
         data: tagNames.map((name) => ({ name, bookmarkId })),
         skipDuplicates: true,
       });
     }
-    // A collection the user already chose wins over the AI
-    if (collection && (await tx.collectionBookmark.count({ where: { bookmarkId } })) === 0) {
-      await tx.collectionBookmark.createMany({
-        data: [{ collectionId: collection.id, bookmarkId }],
-        skipDuplicates: true,
-      });
-    }
+    return true;
   });
+
+  // Filing is optional and runs after the tags are committed: a collection deleted while
+  // Gemini was answering must not roll them back
+  if (claimed && collection) {
+    try {
+      // A collection the user already chose wins over the AI
+      if ((await prisma.collectionBookmark.count({ where: { bookmarkId } })) === 0) {
+        await prisma.collectionBookmark.createMany({
+          data: [{ collectionId: collection.id, bookmarkId }],
+          skipDuplicates: true,
+        });
+      }
+    } catch (err) {
+      console.error("Failed to file the bookmark (non-fatal):", err);
+    }
+  }
 
   return NextResponse.json({ tags: tagNames.length });
 }

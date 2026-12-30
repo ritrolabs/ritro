@@ -19,12 +19,9 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     bookmark: { findUnique, findMany, updateMany },
     collection: { findMany: findCollections },
+    collectionBookmark: { count: countFiled, createMany: fileInto },
     $transaction: vi.fn(async (run) =>
-      run({
-        bookmark: { updateMany: txUpdateMany },
-        tag: { createMany },
-        collectionBookmark: { count: countFiled, createMany: fileInto },
-      }),
+run({ bookmark: { updateMany: txUpdateMany }, tag: { createMany } }),
     ),
   },
 }));
@@ -68,6 +65,15 @@ describe("tag-bookmark job", () => {
     expect(findCollections.mock.calls[0][0].where).toEqual({ userId: "u1" });
     expect(fileInto.mock.calls[0][0].data).toEqual([{ collectionId: "c2", bookmarkId: "b1" }]);
     expect(generateTags).not.toHaveBeenCalled();
+  });
+
+  it("keeps the tags when the picked collection was deleted meanwhile", async () => {
+    findUnique.mockResolvedValue(pending);
+    findCollections.mockResolvedValue(collections);
+    fileInto.mockRejectedValueOnce(new Error("foreign key"));
+    generateTagsAndCollection.mockResolvedValue({ tags: ["sql"], collectionIndex: 0 });
+    expect((await runJob()).status).toBe(200);
+    expect(createMany).toHaveBeenCalledOnce();
   });
 
   it("leaves it unfiled when the model is unsure", async () => {
