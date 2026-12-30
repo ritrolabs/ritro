@@ -22,7 +22,15 @@ function renderRelated(saves) {
     .join("");
 }
 
+// Bumped whenever results must be dropped, so a lookup still in flight can't render
+let generation = 0;
+function dropRelated() {
+  generation++;
+  relatedList.innerHTML = "";
+}
+
 relatedBtn.addEventListener("click", async () => {
+  const started = ++generation;
   relatedBtn.disabled = true;
   relatedList.innerHTML = '<p class="empty-state">Looking...</p>';
   try {
@@ -41,8 +49,9 @@ relatedBtn.addEventListener("click", async () => {
     const saves = await res.json();
     // Logged out or switched account while loading: never show the previous account's saves
     const { user_email: current } = await getSession();
-    if (current === requestedFor) renderRelated(saves);
+    if (current === requestedFor && started === generation) renderRelated(saves);
   } catch (e) {
+    if (started !== generation) return;
     relatedList.innerHTML = "";
     if (e.status === 401) return showAuthView();
     relatedList.innerHTML = '<p class="empty-state">Couldn\'t look up related saves. Try again.</p>';
@@ -51,9 +60,10 @@ relatedBtn.addEventListener("click", async () => {
   }
 });
 
-// The next account must not see this one's results. Every way out (log out, expired session)
-// ends at the login view, so clear whenever the main view is hidden.
+// The next account must not see this one's results. Drop them as soon as logout starts, and
+// whenever the main view is hidden (which also covers an expired session).
+document.getElementById("logout-btn").addEventListener("click", dropRelated);
 const mainViewEl = document.getElementById("main-view");
 new MutationObserver(() => {
-  if (mainViewEl.classList.contains("hidden")) relatedList.innerHTML = "";
+  if (mainViewEl.classList.contains("hidden")) dropRelated();
 }).observe(mainViewEl, { attributeFilter: ["class"] });
