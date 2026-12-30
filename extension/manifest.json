@@ -31,7 +31,6 @@
   },
   "permissions": [
     "activeTab",
-    "bookmarks",
     "storage"
   ],
   "host_permissions": [
