@@ -16,7 +16,18 @@ export function words(text: string): Set<string> {
 
 export function pageWords(title: string, url: URL): Set<string> {
   // Path only: query strings and fragments carry tokens and tracking ids, not topics
-  return words(`${title} ${url.pathname}`);
+  return words(`${title} ${decodePath(url.pathname)}`);
+}
+
+// "/caf%C3%A9" must read as "café". A malformed escape ("/100%") is left as written.
+function decodePath(path: string): string {
+  return path.replace(/(%[0-9a-f]{2})+/gi, (run) => {
+    try {
+      return decodeURIComponent(run);
+    } catch {
+      return run;
+    }
+  });
 }
 
 type Candidate = { title: string | null; tags: { name: string }[] };

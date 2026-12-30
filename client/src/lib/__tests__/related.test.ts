@@ -14,6 +14,13 @@ describe("related saves", () => {
     expect(page.has("recipes")).toBe(false);
   });
 
+  it("decodes the path and survives a malformed escape", () => {
+    const found = pageWords("", new URL("https://example.com/caf%C3%A9/c%23/100%/%FF"));
+    expect(found.has("café")).toBe(true);
+    expect(found.has("c#")).toBe(true);
+    expect(found.has("100")).toBe(true);
+  });
+
   it("matches on a whole tag or two title words, not one", () => {
     const byTag = item("Cheat sheet", "sql");
     const byTitle = item("Window functions explained");

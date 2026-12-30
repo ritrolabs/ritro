@@ -51,5 +51,9 @@ relatedBtn.addEventListener("click", async () => {
   }
 });
 
-// The next account must not see this one's results
-document.getElementById("logout-btn").addEventListener("click", () => (relatedList.innerHTML = ""));
+// The next account must not see this one's results. Every way out (log out, expired session)
+// ends at the login view, so clear whenever the main view is hidden.
+const mainViewEl = document.getElementById("main-view");
+new MutationObserver(() => {
+  if (mainViewEl.classList.contains("hidden")) relatedList.innerHTML = "";
+}).observe(mainViewEl, { attributeFilter: ["class"] });
