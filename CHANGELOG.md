@@ -8,6 +8,7 @@ First release under the Ritro name. The product was previously called Recall.
 
 ### Added
 
+- **Automatic collection filing.** New saves are filed into one of your existing collections when the AI is confident. Otherwise they stay unfiled. You can change or remove the choice on the card.
 - **Background AI tagging.** Saving returns immediately; tags arrive a few seconds later through an Upstash QStash queue, with retries and a daily job that re-queues saves whose tag job never went out (#54).
 - **Account settings.** Download all your data as JSON, or delete your account and everything in it (#63).
 - **Privacy policy and terms of service** at `/privacy` and `/terms`, linked from the footer and sign-in page (#62).

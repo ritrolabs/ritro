@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { NextRequest } from "next/server";
 
-const { findUnique, findMany, updateMany, txUpdateMany, createMany, generateTags, queueTaggingBatch } = vi.hoisted(() => ({
+const { findUnique, findMany, updateMany, txUpdateMany, createMany, generateTags, queueTaggingBatch, findCollections, countFiled, fileInto, generateTagsAndCollection } = vi.hoisted(() => ({
   findUnique: vi.fn(),
   findMany: vi.fn(),
   updateMany: vi.fn(),
@@ -9,15 +9,26 @@ const { findUnique, findMany, updateMany, txUpdateMany, createMany, generateTags
   createMany: vi.fn(),
   generateTags: vi.fn(),
   queueTaggingBatch: vi.fn(),
+  findCollections: vi.fn(),
+  countFiled: vi.fn(),
+  fileInto: vi.fn(),
+  generateTagsAndCollection: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     bookmark: { findUnique, findMany, updateMany },
-    $transaction: vi.fn(async (run) => run({ bookmark: { updateMany: txUpdateMany }, tag: { createMany } })),
+    collection: { findMany: findCollections },
+    $transaction: vi.fn(async (run) =>
+      run({
+        bookmark: { updateMany: txUpdateMany },
+        tag: { createMany },
+        collectionBookmark: { count: countFiled, createMany: fileInto },
+      }),
+    ),
   },
 }));
-vi.mock("@/lib/gemini", () => ({ generateTags }));
+vi.mock("@/lib/gemini", () => ({ generateTags, generateTagsAndCollection }));
 vi.mock("@/lib/tag-queue", () => ({ queueTaggingBatch }));
 vi.mock("@upstash/qstash/nextjs", () => ({
   verifySignatureAppRouter: (handler: (req: Request) => Promise<Response>) => handler,
@@ -43,6 +54,37 @@ describe("tag-bookmark job", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     txUpdateMany.mockResolvedValue({ count: 1 });
+    findCollections.mockResolvedValue([]);
+    countFiled.mockResolvedValue(0);
+  });
+
+  const collections = [{ id: "c1", name: "Recipes" }, { id: "c2", name: "SQL" }];
+
+  it("files into the collection the model picked, offering only the owner's", async () => {
+    findUnique.mockResolvedValue({ ...pending, userId: "u1" });
+    findCollections.mockResolvedValue(collections);
+    generateTagsAndCollection.mockResolvedValue({ tags: ["sql"], collectionIndex: 1 });
+    await runJob();
+    expect(findCollections.mock.calls[0][0].where).toEqual({ userId: "u1" });
+    expect(fileInto.mock.calls[0][0].data).toEqual([{ collectionId: "c2", bookmarkId: "b1" }]);
+    expect(generateTags).not.toHaveBeenCalled();
+  });
+
+  it("leaves it unfiled when the model is unsure", async () => {
+    findUnique.mockResolvedValue(pending);
+    findCollections.mockResolvedValue(collections);
+    generateTagsAndCollection.mockResolvedValue({ tags: ["sql"], collectionIndex: null });
+    await runJob();
+    expect(fileInto).not.toHaveBeenCalled();
+  });
+
+  it("never overrides a collection the user already chose", async () => {
+    findUnique.mockResolvedValue(pending);
+    findCollections.mockResolvedValue(collections);
+    countFiled.mockResolvedValue(1);
+    generateTagsAndCollection.mockResolvedValue({ tags: ["sql"], collectionIndex: 0 });
+    await runJob();
+    expect(fileInto).not.toHaveBeenCalled();
   });
 
   it("skips a bookmark that has left pending, so removed tags stay removed", async () => {
