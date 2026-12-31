@@ -156,17 +156,14 @@ export default function DashboardClient({
     });
   }
 
-  // Reconcile membershipOverrides when fresh bookmarks arrive (React setState-during-render pattern)
-  const [prevBookmarks, setPrevBookmarks] = useState(bookmarks);
-  if (prevBookmarks !== bookmarks) {
-    setPrevBookmarks(bookmarks);
-    setMembershipOverrides((prev) => reconcileMembershipOverrides(prev, bookmarks, pendingMembership));
+  function reconcileWith(records: BookmarkItem[]) {
+    setMembershipOverrides((prev) => reconcileMembershipOverrides(prev, records, pendingMembership));
     // Once the server has every local tag, drop the override so newer AI tags can show
     setTagOverrides((prev) => {
       let changed = false;
       const next = new Map(prev);
       for (const [id, override] of prev) {
-        const canonical = bookmarks.find((b) => b.id === id);
+        const canonical = records.find((b) => b.id === id);
         if (canonical && allTagsSaved(override, canonical.tags)) { next.delete(id); changed = true; }
       }
       return changed ? next : prev;
@@ -199,11 +196,16 @@ export default function DashboardClient({
   }, [localBookmarks, tagOverrides]);
 
   // Saves that match the query by meaning. Tagged with the query so a late answer for an old query is ignored.
-  const [meaning, setMeaning] = useState<{ query: string; items: BookmarkItem[]; available: boolean }>({
-    query: "",
+  const [meaning, setMeaning] = useState<{ key: string; items: BookmarkItem[]; available: boolean }>({
+    key: "",
     items: [],
     available: true,
   });
+
+  // What was asked: the text plus the active filters, which the server applies before its limits
+  const searchKey = JSON.stringify({ q: query.trim(), collectionId: activeCollection, tag: activeTag });
+  // Bumped to ask again when fresh server data may have changed a search-only result
+  const [searchVersion, setSearchVersion] = useState(0);
 
   useEffect(() => {
     const q = query.trim();
@@ -215,25 +217,43 @@ export default function DashboardClient({
         const res = await fetch("/api/bookmarks/search", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ q }),
+          body: searchKey,
           signal: controller.signal,
         });
         if (!res.ok) throw new Error(`search failed: ${res.status}`);
         const data: { results: BookmarkItem[]; meaningAvailable: boolean } = await res.json();
-        setMeaning({ query: q, items: data.results, available: data.meaningAvailable });
+        setMeaning({ key: searchKey, items: data.results, available: data.meaningAvailable });
       } catch {
         if (controller.signal.aborted) return;
-        setMeaning({ query: q, items: [], available: false });
+        // A failed repeat keeps the results already on screen
+        setMeaning((prev) => (prev.key === searchKey ? prev : { key: searchKey, items: [], available: false }));
       }
     }, 400);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [query, searchKey, searchVersion]);
+
+  // Reconcile overrides when fresh records arrive (React setState-during-render pattern)
+  const [prevBookmarks, setPrevBookmarks] = useState(bookmarks);
+  if (prevBookmarks !== bookmarks) {
+    setPrevBookmarks(bookmarks);
+    reconcileWith(bookmarks);
+    // A search-only result may have been edited or deleted elsewhere: search again
+    const loaded = new Set(bookmarks.map((b) => b.id));
+    if (query.trim() && meaning.items.some((b) => !loaded.has(b.id))) setSearchVersion((v) => v + 1);
+  }
+  const [prevMeaning, setPrevMeaning] = useState(meaning);
+  if (prevMeaning !== meaning) {
+    setPrevMeaning(meaning);
+    // Records the page already loaded were reconciled above, from the same or newer data
+    const loaded = new Set(bookmarks.map((b) => b.id));
+    reconcileWith(meaning.items.filter((b) => !loaded.has(b.id)));
+  }
 
   // The answer for the query on screen, or null while it is still loading
-  const activeMeaning = query.trim() && meaning.query === query.trim() ? meaning : null;
+  const activeMeaning = query.trim() && meaning.key === searchKey ? meaning : null;
   const meaningRank = useMemo(
     () => new Map((activeMeaning?.items ?? []).map((b, i) => [b.id, i])),
     [activeMeaning],
@@ -783,7 +803,7 @@ export default function DashboardClient({
         </div>
       )}
 
-      {query.trim() && meaning.query === query.trim() && !meaning.available && (
+      {activeMeaning && !activeMeaning.available && (
         <p className="text-xs text-[var(--text-muted)]">
           Search by meaning is unavailable right now. Showing text matches only.
         </p>

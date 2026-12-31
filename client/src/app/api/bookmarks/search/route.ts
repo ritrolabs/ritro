@@ -10,7 +10,7 @@ const MEANING_LIMIT = 10;
 // Cosine distance: 0 is identical. Above this, saves are not really related. Starting value, tune with real searches.
 const MEANING_MAX_DISTANCE = 0.5;
 
-// POST /api/bookmarks/search with { "q": "..." }. The query goes in the body, not the URL, so it stays out of logs.
+// POST /api/bookmarks/search with { "q": "...", "collectionId"?: "...", "tag"?: "..." }. The query goes in the body, not the URL, so it stays out of logs.
 export async function POST(req: NextRequest) {
   const user = await getUserFromRequest(req);
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   if (!success)
     return NextResponse.json({ error: "too many requests - slow down" }, { status: 429 });
 
-  let body: { q?: unknown } | null;
+  let body: { q?: unknown; collectionId?: unknown; tag?: unknown } | null;
   try {
     body = await req.json();
   } catch {
@@ -29,11 +29,17 @@ export async function POST(req: NextRequest) {
   if (!q || q.length > 200)
     return NextResponse.json({ error: "q must be 1 to 200 characters" }, { status: 400 });
 
+  // The dashboard's active filters. Applied before the limits, so newer saves outside them can't crowd out a match
+  const collectionId = typeof body?.collectionId === "string" && body.collectionId ? body.collectionId : null;
+  const tag = typeof body?.tag === "string" && body.tag ? body.tag : null;
+
   const include = { tags: true, collections: { select: { collectionId: true } } } as const;
 
   const keywordRows = await prisma.bookmark.findMany({
     where: {
       userId: user.id,
+      ...(collectionId && { collections: { some: { collectionId } } }),
+      ...(tag && { tags: { some: { name: tag } } }),
       OR: [
         { title: { contains: q, mode: "insensitive" } },
         { description: { contains: q, mode: "insensitive" } },
@@ -51,8 +57,12 @@ export async function POST(req: NextRequest) {
   try {
     const vector = await embedText(q);
     const nearest = await prisma.$queryRaw<{ id: string }[]>`
-      SELECT id FROM "Bookmark"
+      SELECT id FROM "Bookmark" b
       WHERE "userId" = ${user.id}
+        AND (${collectionId}::text IS NULL OR EXISTS (
+          SELECT 1 FROM "CollectionBookmark" cb WHERE cb."bookmarkId" = b.id AND cb."collectionId" = ${collectionId}))
+        AND (${tag}::text IS NULL OR EXISTS (
+          SELECT 1 FROM "Tag" t WHERE t."bookmarkId" = b.id AND t.name = ${tag}))
         AND embedding IS NOT NULL
         AND embedding <=> ${toPgVector(vector)}::vector < ${MEANING_MAX_DISTANCE}
       ORDER BY embedding <=> ${toPgVector(vector)}::vector
