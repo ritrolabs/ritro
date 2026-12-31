@@ -109,6 +109,35 @@ export default function DashboardClient({
   }, [router]);
 
   const [query, setQuery] = useState("");
+  // Saves that match the query by meaning, tagged with the query they belong to
+  // so a slow answer for an old query is ignored
+  const [meaning, setMeaning] = useState<{ query: string; ids: Set<string> }>({
+    query: "",
+    ids: new Set(),
+  });
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) return;
+    const controller = new AbortController();
+    // Wait for typing to pause so each keystroke doesn't cost a Gemini call
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/bookmarks/search?q=${encodeURIComponent(q)}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data: { results: { id: string }[] } = await res.json();
+        setMeaning({ query: q, ids: new Set(data.results.map((r) => r.id)) });
+      } catch {
+        // Aborted or offline: the plain text match still works
+      }
+    }, 400);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [activeCollection, setActiveCollection] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("newest");
@@ -213,7 +242,8 @@ export default function DashboardClient({
       const matchesQuery = q
         ? (b.title ?? "").toLowerCase().includes(q) ||
           b.url.toLowerCase().includes(q) ||
-          (b.description ?? "").toLowerCase().includes(q)
+          (b.description ?? "").toLowerCase().includes(q) ||
+          (meaning.query === query.trim() && meaning.ids.has(b.id))
         : true;
       return matchesCollection && matchesTag && matchesQuery;
     });
@@ -228,7 +258,7 @@ export default function DashboardClient({
       );
 
     return list;
-  }, [localBookmarks, membershipOverrides, tagOverrides, activeCollection, activeTag, sort, query]);
+  }, [localBookmarks, membershipOverrides, tagOverrides, activeCollection, activeTag, sort, query, meaning]);
 
   // Collection CRUD
   async function handleCreateCollection() {

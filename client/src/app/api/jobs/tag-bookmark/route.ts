@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { verifySignatureAppRouter } from "@upstash/qstash/nextjs";
 import { prisma } from "@/lib/prisma";
 import { generateTags } from "@/lib/gemini";
+import { embedText, toPgVector } from "@/lib/embeddings";
 
 // QStash calls this after a bookmark is saved. Throwing returns 500, so QStash retries.
 async function handler(req: Request) {
@@ -29,6 +30,17 @@ async function handler(req: Request) {
       });
     }
   });
+
+  // Meaning vector for search. A failure is logged, not retried: the save and its tags already stand,
+  // and a retry would be skipped anyway because the row is no longer pending
+  try {
+    const vector = await embedText(
+      [bookmark.title, bookmark.description, bookmark.url].filter(Boolean).join(". "),
+    );
+    await prisma.$executeRaw`UPDATE "Bookmark" SET embedding = ${toPgVector(vector)}::vector WHERE id = ${bookmarkId}`;
+  } catch (err) {
+    console.error("Failed to embed bookmark (non-fatal):", err);
+  }
 
   return NextResponse.json({ tags: tagNames.length });
 }

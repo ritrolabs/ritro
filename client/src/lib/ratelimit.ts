@@ -43,3 +43,10 @@ export const collectionRatelimit = new Ratelimit({
   limiter: Ratelimit.slidingWindow(60, "1 h"),
   prefix: "ritro:collection",
 });
+
+// 60 searches per user per hour (each meaning search also calls Gemini)
+export const searchRatelimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(60, "1 h"),
+  prefix: "ritro:search",
+});
