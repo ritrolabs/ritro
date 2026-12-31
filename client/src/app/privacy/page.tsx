@@ -11,7 +11,7 @@ const CONTACT = "minitjain.work@gmail.com";
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="31 December 2026">
+    <LegalPage title="Privacy Policy" updated="1 January 2027">
       <p>
         Ritro is a personal, non-commercial project run by Minit Jain, an individual based in
         India. This policy explains what data Ritro (the website at ritro.vercel.app and the Ritro
