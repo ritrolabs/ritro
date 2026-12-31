@@ -53,8 +53,9 @@ export default function PrivacyPage() {
         <strong>The browser extension</strong> stores your login tokens and email address in the
         extension&apos;s local storage on your device until you log out, which also ends the session
         on our auth provider. It doesn&apos;t keep a copy of your saves. It reads the address of the
-        current tab only when you click save or use its keyboard shortcut, and it doesn&apos;t run on
-        the pages you visit.
+        current tab only when you click save, click Related saves or use its keyboard shortcut, and it
+        doesn&apos;t run on the pages you visit. Related saves sends that address and the page title to
+        Ritro to compare with your saves. Ritro doesn&apos;t store either one.
       </p>
       <p>Ritro does not sell your data, show ads, or use advertising or cross-site tracking.</p>
 
