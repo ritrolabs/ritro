@@ -4,7 +4,7 @@ function flashBadge(tabId, text, color, ms) {
   if (tabId === undefined) return;
   chrome.action.setBadgeText({ text, tabId }).catch(() => {});
   chrome.action.setBadgeBackgroundColor({ color, tabId }).catch(() => {});
-  setTimeout(() => chrome.action.setBadgeText({ text: "", tabId }).catch(() => {}), ms);
+  setTimeout(() => restoreBadge(tabId).catch(() => {}), ms);
 }
 
 // Alt+Shift+S: save the current tab without opening the popup

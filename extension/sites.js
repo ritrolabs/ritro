@@ -15,3 +15,19 @@ function sitePattern(url) {
 }
 
 const suggestionKey = (tabId) => `suggestion:${tabId}`;
+
+// The part of a page's address that matching uses. Query strings and fragments can carry tokens.
+function pageAddress(url) {
+  const { origin, pathname } = new URL(url);
+  return origin + pathname;
+}
+
+// Drops every tab's suggestion for a save that was dismissed or deleted
+async function forgetSave(id) {
+  const all = await chrome.storage.session.get(null);
+  for (const [key, value] of Object.entries(all)) {
+    if (!key.startsWith("suggestion:") || value.save?.id !== id) continue;
+    await chrome.storage.session.remove(key);
+    await chrome.action.setBadgeText({ text: "", tabId: Number(key.split(":")[1]) }).catch(() => {});
+  }
+}

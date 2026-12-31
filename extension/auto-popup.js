@@ -25,12 +25,12 @@ async function showAutoState() {
 
   const key = suggestionKey(tab.id);
   const stored = (await chrome.storage.session.get(key))[key];
-  if (!stored?.save || stored.pageUrl !== tab.url || stored.user_email !== user_email) return;
-  renderSuggestion(tab.id, key, stored);
+  if (!stored?.save || stored.user_email !== user_email) return;
+  if (stored.address !== pageAddress(tab.url) || stored.save.url === tab.url) return;
+  renderSuggestion(stored.save);
 }
 
-function renderSuggestion(tabId, key, stored) {
-  const { save } = stored;
+function renderSuggestion(save) {
   suggestionBox.innerHTML = `
     <p class="suggestion-label">You saved something related</p>
     <div class="bookmark-item">
@@ -45,8 +45,7 @@ function renderSuggestion(tabId, key, stored) {
     const { dismissed_saves = [] } = await chrome.storage.local.get("dismissed_saves");
     // Newest 500 are enough, and keep storage from growing without end
     await chrome.storage.local.set({ dismissed_saves: [...dismissed_saves, save.id].slice(-500) });
-    await chrome.storage.session.set({ [key]: { ...stored, save: null } });
-    await chrome.action.setBadgeText({ text: "", tabId });
+    await forgetSave(save.id);
     suggestionBox.innerHTML = "";
   });
 }
@@ -56,6 +55,11 @@ autoToggle.addEventListener("click", async () => {
   const change = autoToggle.dataset.allowed === "true" ? "remove" : "request";
   await chrome.permissions[change]({ origins: [autoToggle.dataset.pattern] });
   await showAutoState();
+});
+
+// A lookup can finish after the popup has opened
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "session" && Object.keys(changes).some((k) => k.startsWith("suggestion:"))) showAutoState();
 });
 
 // Refresh after login, and drop everything on logout

@@ -2,6 +2,8 @@
 // overlay on the page itself. Uses auth.js and sites.js. Failures stay silent.
 
 const inFlight = new Set();
+// Older answers are asked again, so a save deleted on the website stops being suggested
+const FRESH_MS = 5 * 60 * 1000;
 
 function setSuggestionBadge(tabId, on) {
   chrome.action.setBadgeText({ text: on ? "1" : "", tabId }).catch(() => {});
@@ -17,35 +19,56 @@ async function suggestFor(tabId, tab) {
   // Chrome can report the same page as loaded more than once: ask the server only once
   const key = suggestionKey(tabId);
   const stored = (await chrome.storage.session.get(key))[key];
-  if (stored?.pageUrl === tab.url && stored.user_email === user_email)
-    return setSuggestionBadge(tabId, Boolean(stored.save));
-  const request = `${tabId} ${tab.url}`;
+  // Keyed on what is sent, so a change of query string alone doesn't ask again
+  const address = pageAddress(tab.url);
+  if (
+    stored?.address === address &&
+    stored.title === tab.title &&
+    stored.user_email === user_email &&
+    Date.now() - stored.at < FRESH_MS
+  )
+    return setSuggestionBadge(tabId, Boolean(stored.save) && stored.save.url !== tab.url);
+  const request = `${tabId} ${address} ${tab.title}`;
   if (inFlight.has(request)) return;
   inFlight.add(request);
 
   try {
     setSuggestionBadge(tabId, false);
-    // Path only: query strings and fragments can carry tokens, and matching doesn't use them
-    const { origin, pathname } = new URL(tab.url);
+    const { dismissed_saves = [] } = await chrome.storage.local.get("dismissed_saves");
     const res = await apiFetch("/api/bookmarks/related", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: origin + pathname, title: tab.title, auto: true }),
+      body: JSON.stringify({ url: address, title: tab.title, auto: true, dismissed: dismissed_saves }),
     });
     if (!res.ok) return;
     const saves = await res.json();
-    const { dismissed_saves = [] } = await chrome.storage.local.get("dismissed_saves");
-    const save = saves.find((s) => s.url !== tab.url && !dismissed_saves.includes(s.id)) ?? null;
+    const save = saves.find((s) => s.url !== tab.url) ?? null;
 
     // The tab, the account or the permission may have changed while this was in flight
     const now = await chrome.tabs.get(tabId);
     if (now.url !== tab.url || (await getSession()).user_email !== user_email) return;
     if (!(await chrome.permissions.contains({ origins: [pattern] }))) return;
-    await chrome.storage.session.set({ [key]: { pageUrl: tab.url, user_email, save } });
+    const entry = { address, title: tab.title, user_email, save, at: Date.now() };
+    await chrome.storage.session.set({ [key]: entry });
+    // Logout can finish its cleanup while the lines above are waiting
+    if ((await getSession()).user_email !== user_email) {
+      await chrome.storage.session.remove(key);
+      return setSuggestionBadge(tabId, false);
+    }
     setSuggestionBadge(tabId, Boolean(save));
   } finally {
     inFlight.delete(request);
   }
+}
+
+// Puts the suggestion badge back after other feedback used the same spot
+async function restoreBadge(tabId) {
+  const key = suggestionKey(tabId);
+  const stored = (await chrome.storage.session.get(key))[key];
+  const { url } = await chrome.tabs.get(tabId);
+  const { user_email } = await getSession();
+  const current = Boolean(url && stored?.save) && stored.address === pageAddress(url);
+  setSuggestionBadge(tabId, current && stored.user_email === user_email);
 }
 
 async function clearSuggestions() {

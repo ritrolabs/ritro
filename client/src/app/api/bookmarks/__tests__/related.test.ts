@@ -58,5 +58,8 @@ describe("POST /api/bookmarks/related", () => {
     const res = await ask({ url: "https://example.com/x", title: "SQL joins database", auto: true });
     expect(((await res.json()) as { id: string }[]).map((s) => s.id)).toEqual(["strong"]);
     expect(limit).toHaveBeenCalledWith("automatic", "user-1");
+
+    const after = await ask({ url: "https://example.com/x", title: "SQL joins database", auto: true, dismissed: ["strong"] });
+    await expect(after.json()).resolves.toEqual([]);
   });
 });

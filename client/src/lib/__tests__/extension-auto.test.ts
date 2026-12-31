@@ -53,14 +53,14 @@ describe("automatic suggestions", () => {
       url: "https://docs.example.com/joins",
       title: "SQL joins",
       auto: true,
+      dismissed: [],
     });
     expect(badge).toHaveBeenLastCalledWith({ text: "1", tabId: 1 });
   });
 
-  it("shows nothing for a save marked not useful", async () => {
-    const { visit, session, badge } = load({ dismissed: ["s1"] });
+  it("tells the server which saves were marked not useful", async () => {
+    const { visit, apiFetch } = load({ dismissed: ["s1"] });
     await visit();
-    expect(session["suggestion:1"]).toMatchObject({ save: null });
-    expect(badge).toHaveBeenLastCalledWith({ text: "", tabId: 1 });
+    expect(JSON.parse(apiFetch.mock.calls[0][1].body).dismissed).toEqual(["s1"]);
   });
 });
