@@ -121,7 +121,7 @@ export default function AnalyticsConsent() {
     <div
       role="region"
       aria-label="Analytics cookies"
-      className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-md border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-lift)]"
+      className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-lift)]"
     >
       <p className="text-sm text-[var(--text-muted)]">
         Can Ritro use Google Analytics and Microsoft Clarity cookies to see how the site is used?
@@ -133,13 +133,13 @@ export default function AnalyticsConsent() {
       <div className="mt-3 flex justify-end gap-2">
         <button
           onClick={() => setChoice("denied")}
-          className="rounded-md border border-[var(--border-2)] px-3 py-1.5 text-sm text-[var(--text)] hover:bg-[var(--surface-2)]"
+          className="rounded-[8px] border border-[var(--border-2)] px-3 py-1.5 text-sm text-[var(--text)] hover:bg-[var(--surface-2)]"
         >
           Decline
         </button>
         <button
           onClick={() => setChoice("granted")}
-          className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-sm text-[var(--accent-text)] hover:bg-[var(--accent-hover)]"
+          className="rounded-[8px] bg-[var(--accent)] px-3 py-1.5 text-sm text-[var(--accent-text)] hover:bg-[var(--accent-hover)]"
         >
           Accept
         </button>

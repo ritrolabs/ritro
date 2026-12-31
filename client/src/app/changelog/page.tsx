@@ -46,7 +46,7 @@ export default function ChangelogPage() {
     <ContentPage title="Every release, newest first." lead="What changed in Ritro, in plain words.">
       <div className="mt-16 space-y-20">
         {RELEASES.map((r) => (
-          <article key={r.version} className="reveal border-t border-[var(--border)] pt-10">
+          <article key={r.version} className="reveal mt-16 first:mt-0">
             <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <p className="font-data text-xs text-[var(--text-dim)]">v{r.version}</p>
               <h2 className="font-serif text-2xl font-medium leading-snug text-[var(--text)]">{r.title}</h2>
@@ -54,8 +54,8 @@ export default function ChangelogPage() {
             </header>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {r.groups.map(([heading, items]) => (
-                <section key={heading} className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-5">
-                  <h3 className="font-serif text-xl font-semibold italic text-[var(--text)]">{heading}</h3>
+                <section key={heading} className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-5">
+                  <h3 className="font-serif text-xl font-semibold text-[var(--text)]">{heading}</h3>
                   <ul className="mt-3 list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-[var(--text-muted)] marker:text-[var(--accent)]">
                     {items.map((item) => (
                       <li key={item}>{item}</li>
