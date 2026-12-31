@@ -1,11 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { NextRequest } from "next/server";
 
-const { findMany, getUser } = vi.hoisted(() => ({ findMany: vi.fn(), getUser: vi.fn() }));
+const { findMany, getUser, limit } = vi.hoisted(() => ({
+  findMany: vi.fn(),
+  getUser: vi.fn(),
+  limit: vi.fn(async () => ({ success: true })),
+}));
 
 vi.mock("@/lib/prisma", () => ({ prisma: { bookmark: { findMany } } }));
 vi.mock("@/lib/supabase/get-user", () => ({ getUserFromRequest: getUser }));
-vi.mock("@/lib/ratelimit", () => ({ relatedRatelimit: {}, checkRatelimit: async () => ({ success: true }) }));
+vi.mock("@/lib/ratelimit", () => ({
+  relatedRatelimit: "button",
+  autoRelatedRatelimit: "automatic",
+  checkRatelimit: limit,
+}));
 
 import { POST } from "../related/route";
 
@@ -40,5 +48,15 @@ describe("POST /api/bookmarks/related", () => {
     const res = await ask({ url: "https://example.com/x", title: "SQL joins" });
     expect(findMany.mock.calls[0][0].where).toEqual({ userId: "user-1" });
     await expect(res.json()).resolves.toEqual([{ id: "b1", url: "https://a.com", title: "Cheat sheet" }]);
+  });
+
+  it("needs a stronger match, and its own limit, for automatic lookups", async () => {
+    findMany.mockResolvedValue([
+      { id: "weak", url: "https://a.com", title: "Cheat sheet", tags: [{ name: "sql" }] },
+      { id: "strong", url: "https://b.com", title: "Joins", tags: [{ name: "sql" }, { name: "database" }] },
+    ]);
+    const res = await ask({ url: "https://example.com/x", title: "SQL joins database", auto: true });
+    expect(((await res.json()) as { id: string }[]).map((s) => s.id)).toEqual(["strong"]);
+    expect(limit).toHaveBeenCalledWith("automatic", "user-1");
   });
 });

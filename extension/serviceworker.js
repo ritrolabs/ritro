@@ -1,4 +1,4 @@
-importScripts("auth.js");
+importScripts("auth.js", "sites.js", "auto.js");
 
 function flashBadge(tabId, text, color, ms) {
   if (tabId === undefined) return;

@@ -15,6 +15,7 @@ First release under the Ritro name. The product was previously called Recall.
 - **Third-party notices** for bundled fonts and notable dependency licences (#62).
 - **Unit tests** with Vitest, now run in CI (#65).
 - **Related saves in the extension.** Click the button to see up to three of your saves that match the page you are on. Nothing is checked until you click.
+- **Automatic suggestions in the extension, off by default.** Switch them on for a site and the icon shows a badge when a page there strongly matches one of your saves. Mark a suggestion "Not useful" and it stays away on that browser.
 
 ### Changed
 
