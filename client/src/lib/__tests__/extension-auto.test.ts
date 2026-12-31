@@ -34,7 +34,8 @@ function load({ allowed = true, saves = [{ id: "s1", url: "https://saved.com", t
   });
   runInContext(source("sites.js") + source("auto.js"), context);
   const visit = () => context.suggestFor(1, tab) as Promise<void>;
-  return { visit, apiFetch, session, badge: chrome.action.setBadgeText };
+  const restore = () => context.restoreBadge(1) as Promise<void>;
+  return { visit, restore, tab, apiFetch, session, badge: chrome.action.setBadgeText };
 }
 
 describe("automatic suggestions", () => {
@@ -62,5 +63,18 @@ describe("automatic suggestions", () => {
     const { visit, apiFetch } = load({ dismissed: ["s1"] });
     await visit();
     expect(JSON.parse(apiFetch.mock.calls[0][1].body).dismissed).toEqual(["s1"]);
+  });
+
+  it("doesn't restore the badge when the page is now the suggested save", async () => {
+    const { visit, restore, tab, badge } = load();
+    await visit();
+    tab.url = "https://docs.example.com/joins?v=2";
+    await restore();
+    expect(badge).toHaveBeenLastCalledWith({ text: "1", tabId: 1 });
+    const saved = load({ saves: [{ id: "s2", url: "https://docs.example.com/joins?v=3", title: "Self" }] });
+    await saved.visit();
+    saved.tab.url = "https://docs.example.com/joins?v=3";
+    await saved.restore();
+    expect(saved.badge).toHaveBeenLastCalledWith({ text: "", tabId: 1 });
   });
 });

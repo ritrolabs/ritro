@@ -26,7 +26,8 @@ async function showAutoState() {
   const key = suggestionKey(tab.id);
   const stored = (await chrome.storage.session.get(key))[key];
   if (!stored?.save || stored.user_email !== user_email) return;
-  if (stored.address !== pageAddress(tab.url) || stored.save.url === tab.url) return;
+  if (stored.address !== pageAddress(tab.url) || stored.title !== tab.title || stored.save.url === tab.url) return;
+  if (Date.now() - stored.at >= FRESH_MS) return chrome.action.setBadgeText({ text: "", tabId: tab.id });
   renderSuggestion(stored.save);
 }
 

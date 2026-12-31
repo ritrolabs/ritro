@@ -15,6 +15,8 @@ function sitePattern(url) {
 }
 
 const suggestionKey = (tabId) => `suggestion:${tabId}`;
+// Older answers are not shown, so a save deleted on the website stops being suggested
+const FRESH_MS = 5 * 60 * 1000;
 
 // The part of a page's address that matching uses. Query strings and fragments can carry tokens.
 function pageAddress(url) {

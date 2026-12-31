@@ -2,8 +2,6 @@
 // overlay on the page itself. Uses auth.js and sites.js. Failures stay silent.
 
 const inFlight = new Set();
-// Older answers are asked again, so a save deleted on the website stops being suggested
-const FRESH_MS = 5 * 60 * 1000;
 
 function setSuggestionBadge(tabId, on) {
   chrome.action.setBadgeText({ text: on ? "1" : "", tabId }).catch(() => {});
@@ -42,12 +40,14 @@ async function suggestFor(tabId, tab) {
     });
     if (!res.ok) return;
     const saves = await res.json();
-    const save = saves.find((s) => s.url !== tab.url) ?? null;
 
     // The tab, the account or the permission may have changed while this was in flight
     const now = await chrome.tabs.get(tabId);
-    if (now.url !== tab.url || (await getSession()).user_email !== user_email) return;
+    if (!now.url || pageAddress(now.url) !== address || (await getSession()).user_email !== user_email) return;
     if (!(await chrome.permissions.contains({ origins: [pattern] }))) return;
+    // Read again: a save may have been marked not useful while the server was answering
+    const latest = (await chrome.storage.local.get("dismissed_saves")).dismissed_saves ?? [];
+    const save = saves.find((s) => s.url !== now.url && !latest.includes(s.id)) ?? null;
     const entry = { address, title: tab.title, user_email, save, at: Date.now() };
     await chrome.storage.session.set({ [key]: entry });
     // Logout can finish its cleanup while the lines above are waiting
@@ -67,7 +67,8 @@ async function restoreBadge(tabId) {
   const stored = (await chrome.storage.session.get(key))[key];
   const { url } = await chrome.tabs.get(tabId);
   const { user_email } = await getSession();
-  const current = Boolean(url && stored?.save) && stored.address === pageAddress(url);
+  const current =
+    Boolean(url && stored?.save) && stored.address === pageAddress(url) && stored.save.url !== url;
   setSuggestionBadge(tabId, current && stored.user_email === user_email);
 }
 
