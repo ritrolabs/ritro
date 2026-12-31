@@ -34,9 +34,8 @@ async function handler(req: Request) {
   // Meaning vector for search. A failure is logged, not retried: the save and its tags already stand,
   // and a retry would be skipped anyway because the row is no longer pending
   try {
-    const vector = await embedText(
-      [bookmark.title, bookmark.description, bookmark.url].filter(Boolean).join(". "),
-    );
+    // Title and description only: the link can carry tokens in its query string
+    const vector = await embedText([bookmark.title, bookmark.description].filter(Boolean).join(". "));
     await prisma.$executeRaw`UPDATE "Bookmark" SET embedding = ${toPgVector(vector)}::vector WHERE id = ${bookmarkId}`;
   } catch (err) {
     console.error("Failed to embed bookmark (non-fatal):", err);

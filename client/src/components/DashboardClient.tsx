@@ -109,35 +109,6 @@ export default function DashboardClient({
   }, [router]);
 
   const [query, setQuery] = useState("");
-  // Saves that match the query by meaning, tagged with the query they belong to
-  // so a slow answer for an old query is ignored
-  const [meaning, setMeaning] = useState<{ query: string; ids: Set<string> }>({
-    query: "",
-    ids: new Set(),
-  });
-
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 2) return;
-    const controller = new AbortController();
-    // Wait for typing to pause so each keystroke doesn't cost a Gemini call
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/bookmarks/search?q=${encodeURIComponent(q)}`, {
-          signal: controller.signal,
-        });
-        if (!res.ok) return;
-        const data: { results: { id: string }[] } = await res.json();
-        setMeaning({ query: q, ids: new Set(data.results.map((r) => r.id)) });
-      } catch {
-        // Aborted or offline: the plain text match still works
-      }
-    }, 400);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [query]);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [activeCollection, setActiveCollection] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("newest");
@@ -227,11 +198,60 @@ export default function DashboardClient({
       .map(([name]) => name);
   }, [localBookmarks, tagOverrides]);
 
+  // Saves that match the query by meaning. Tagged with the query so a late answer for an old query is ignored.
+  const [meaning, setMeaning] = useState<{ query: string; items: BookmarkItem[]; available: boolean }>({
+    query: "",
+    items: [],
+    available: true,
+  });
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) return;
+    const controller = new AbortController();
+    // Wait for typing to pause so each keystroke doesn't cost a Gemini call
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/bookmarks/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ q }),
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(`search failed: ${res.status}`);
+        const data: { results: BookmarkItem[]; meaningAvailable: boolean } = await res.json();
+        setMeaning({ query: q, items: data.results, available: data.meaningAvailable });
+      } catch {
+        if (controller.signal.aborted) return;
+        setMeaning({ query: q, items: [], available: false });
+      }
+    }, 400);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
+
+  // The answer for the query on screen, or null while it is still loading
+  const activeMeaning = query.trim() && meaning.query === query.trim() ? meaning : null;
+  const meaningRank = useMemo(
+    () => new Map((activeMeaning?.items ?? []).map((b, i) => [b.id, i])),
+    [activeMeaning],
+  );
+
+  // Older matches come from the search, not the newest 100 the page loaded
+  const searchable = useMemo(() => {
+    if (!activeMeaning) return localBookmarks;
+    const known = new Set(localBookmarks.map((b) => b.id));
+    const extra = activeMeaning.items.filter((b) => !known.has(b.id) && !deletedIds.has(b.id));
+    return [...localBookmarks, ...extra];
+  }, [localBookmarks, activeMeaning, deletedIds]);
+
   // Filtered + sorted list — uses membershipOverrides for collection filtering
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
 
-    let list = localBookmarks.filter((b) => {
+    let list = searchable.filter((b) => {
       const ids = membershipOverrides.get(b.id) ?? b.collectionIds;
       const matchesCollection = activeCollection
         ? ids.includes(activeCollection)
@@ -243,12 +263,22 @@ export default function DashboardClient({
         ? (b.title ?? "").toLowerCase().includes(q) ||
           b.url.toLowerCase().includes(q) ||
           (b.description ?? "").toLowerCase().includes(q) ||
-          (meaning.query === query.trim() && meaning.ids.has(b.id))
+          meaningRank.has(b.id)
         : true;
       return matchesCollection && matchesTag && matchesQuery;
     });
 
-    if (sort === "newest")
+    // While searching: text matches first, then the nearest meaning matches. The date sort is not used.
+    if (q) {
+      const rank = (b: BookmarkItem) => {
+        const isText =
+          (b.title ?? "").toLowerCase().includes(q) ||
+          b.url.toLowerCase().includes(q) ||
+          (b.description ?? "").toLowerCase().includes(q);
+        return isText ? -1 : (meaningRank.get(b.id) ?? Number.MAX_SAFE_INTEGER);
+      };
+      list = [...list].sort((a, b) => rank(a) - rank(b));
+    } else if (sort === "newest")
       list = [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     else if (sort === "oldest")
       list = [...list].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -258,7 +288,7 @@ export default function DashboardClient({
       );
 
     return list;
-  }, [localBookmarks, membershipOverrides, tagOverrides, activeCollection, activeTag, sort, query, meaning]);
+  }, [searchable, meaningRank, membershipOverrides, tagOverrides, activeCollection, activeTag, sort, query]);
 
   // Collection CRUD
   async function handleCreateCollection() {
@@ -790,6 +820,12 @@ export default function DashboardClient({
             </p>
           </div>
         </div>
+      )}
+
+      {query.trim() && meaning.query === query.trim() && !meaning.available && (
+        <p className="text-xs text-[var(--text-muted)]">
+          Search by meaning is unavailable right now. Showing text matches only.
+        </p>
       )}
 
       {/* Empty filter state */}
