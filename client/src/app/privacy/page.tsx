@@ -11,7 +11,7 @@ const CONTACT = "minitjain.work@gmail.com";
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="10 November 2026">
+    <LegalPage title="Privacy Policy" updated="31 December 2026">
       <p>
         Ritro is a personal, non-commercial project run by Minit Jain, an individual based in
         India. This policy explains what data Ritro (the website at ritro.vercel.app and the Ritro
@@ -53,8 +53,9 @@ export default function PrivacyPage() {
         <strong>The browser extension</strong> stores your login tokens and email address in the
         extension&apos;s local storage on your device until you log out, which also ends the session
         on our auth provider. It doesn&apos;t keep a copy of your saves. It reads the address of the
-        current tab only when you click save or use its keyboard shortcut, and it doesn&apos;t run on
-        the pages you visit.
+        current tab only when you click save, click Related saves or use its keyboard shortcut, and it
+        doesn&apos;t run on the pages you visit. Related saves sends that address and the page title to
+        Ritro to compare with your saves. Ritro doesn&apos;t store either one.
       </p>
       <p>Ritro does not sell your data, show ads, or use advertising or cross-site tracking.</p>
 
@@ -93,11 +94,12 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Google Gemini API</strong>: receives the title and description of each page you
-          save, to suggest tags and to make search by meaning work. It also receives the text you
-          type into the search box, to find matching saves. Ritro currently uses Gemini&apos;s free
-          tier. Under Google&apos;s terms for that tier, Google may use this text to improve its
-          products, and human reviewers may read it after it has been disconnected from
-          Ritro&apos;s account. Don&apos;t rely on Ritro for pages whose titles or descriptions you
+          save, to suggest tags and to make search by meaning work. If you have collections, it also
+          receives their names, to pick one for the new save. It also receives the text you type into
+          the search box, to find matching saves. Ritro currently uses Gemini&apos;s free tier. Under
+          Google&apos;s terms for that tier, Google may use this text to improve its products, and
+          human reviewers may read it after it has been disconnected from Ritro&apos;s account.
+          Don&apos;t rely on Ritro for pages whose titles, descriptions or collection names you
           consider sensitive, or for search terms you consider sensitive.
         </li>
         <li>

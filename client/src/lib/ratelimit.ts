@@ -50,3 +50,10 @@ export const searchRatelimit = new Ratelimit({
   limiter: Ratelimit.slidingWindow(60, "1 h"),
   prefix: "ritro:search",
 });
+
+// 60 "related to this page" lookups per user per hour
+export const relatedRatelimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(60, "1 h"),
+  prefix: "ritro:related",
+});

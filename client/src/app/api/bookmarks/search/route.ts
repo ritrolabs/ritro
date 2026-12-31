@@ -19,13 +19,13 @@ export async function POST(req: NextRequest) {
   if (!success)
     return NextResponse.json({ error: "too many requests - slow down" }, { status: 429 });
 
-  let body: { q?: unknown };
+  let body: { q?: unknown } | null;
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "invalid json" }, { status: 400 });
   }
-  const q = typeof body.q === "string" ? body.q.trim() : "";
+  const q = typeof body?.q === "string" ? body.q.trim() : "";
   if (!q || q.length > 200)
     return NextResponse.json({ error: "q must be 1 to 200 characters" }, { status: 400 });
 

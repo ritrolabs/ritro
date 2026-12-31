@@ -88,7 +88,7 @@ export default function OpenSourcePage() {
             </div>
           ))}
         </dl>
-        <div className="flex items-center gap-2 rounded-full border border-[var(--border-2)] bg-[var(--surface)] py-1.5 pl-4 pr-1.5">
+        <div className="flex items-center gap-2 rounded-[6px] border border-[var(--border-2)] bg-[var(--surface)] py-1.5 pl-4 pr-1.5">
           <a href={GITHUB_URL} className="font-data text-[13px] text-[var(--text)] hover:text-[var(--accent)]">
             github.com/ritrolabs/ritro
           </a>
@@ -105,17 +105,17 @@ export default function OpenSourcePage() {
       </section>
 
       <section className="mt-28">
-        <h2 className="reveal max-w-2xl font-serif text-[clamp(2rem,4vw,3rem)] font-medium leading-tight tracking-[-0.02em]">
+        <h2 className="reveal max-w-2xl font-serif text-[clamp(2.5rem,5vw,3.75rem)] font-semibold leading-[1.08] tracking-[-0.025em] text-[var(--text)]">
           Four promises, and the code that keeps them.
         </h2>
-        <div className="mt-12 grid gap-x-12 gap-y-10 border-t border-[var(--border)] pt-10 md:grid-cols-2">
+        <div className="mt-12 grid gap-x-12 gap-y-10 md:grid-cols-2">
           {PROMISES.map((p) => (
             <div key={p.title} className="reveal">
               <h3 className="font-serif text-xl font-medium text-[var(--text)]">{p.title}</h3>
               <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-[var(--text-muted)]">{p.body}</p>
               <a
                 href={p.href}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--border-2)] px-3 py-1 font-data text-xs text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                className="mt-3 inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border-2)] px-3 py-1 font-data text-xs text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
               >
                 <Check size={12} aria-hidden className="text-[var(--accent)]" />
                 {p.proof}
@@ -126,12 +126,12 @@ export default function OpenSourcePage() {
       </section>
 
       <section id="fork" className="mt-28">
-        <h2 className="reveal max-w-3xl font-serif text-[clamp(2rem,4vw,3rem)] font-medium leading-tight tracking-[-0.02em]">
+        <h2 className="reveal max-w-3xl font-serif text-[clamp(2.5rem,5vw,3.75rem)] font-semibold leading-[1.08] tracking-[-0.025em] text-[var(--text)]">
           If you don&apos;t like something, fork it.
         </h2>
         <div className="mt-10 grid gap-6 md:grid-cols-12">
           <div className="reveal min-w-0 md:col-span-7">
-            <div className="h-full overflow-hidden rounded-md border border-[var(--border)] bg-[var(--code-bg)] shadow-[var(--shadow-lift)]">
+            <div className="h-full overflow-hidden rounded-[8px] border border-[var(--border)] bg-[var(--code-bg)] shadow-[var(--shadow-lift)]">
               <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
                 <span className="font-data text-xs text-white/50">Terminal</span>
                 <CopyButton text={RUN_IT} />
@@ -139,7 +139,7 @@ export default function OpenSourcePage() {
               <pre className="overflow-x-auto p-5 font-data text-[13px] leading-7 text-[var(--code-text)]">{RUN_IT}</pre>
             </div>
           </div>
-          <div className="reveal flex min-w-0 flex-col rounded-md border border-[var(--border)] bg-[var(--surface)] p-6 md:col-span-5">
+          <div className="reveal flex min-w-0 flex-col rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-6 md:col-span-5">
             <ul className="space-y-4">
               {FORK_REASONS.map(([title, body]) => (
                 <li key={title} className="flex gap-3 text-[15px] leading-relaxed">
@@ -161,7 +161,7 @@ export default function OpenSourcePage() {
             <div className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-3 pt-8">
               <a
                 href={`${GITHUB_URL}/fork`}
-                className="inline-flex h-11 items-center gap-2 rounded-md bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-hover)]"
+                className="inline-flex h-11 items-center gap-2 rounded-[8px] bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-hover)]"
               >
                 <GitFork size={16} aria-hidden />
                 Fork on GitHub
@@ -176,7 +176,7 @@ export default function OpenSourcePage() {
 
       <section className="mt-28 grid gap-10 md:grid-cols-12">
         <div className="reveal md:col-span-5">
-          <h2 className="font-serif text-[clamp(2rem,4vw,3rem)] font-medium leading-tight tracking-[-0.02em]">
+          <h2 className="font-serif text-[clamp(2.5rem,5vw,3.75rem)] font-semibold leading-[1.08] tracking-[-0.025em] text-[var(--text)]">
             Help make it better.
           </h2>
         </div>
@@ -201,10 +201,10 @@ export default function OpenSourcePage() {
       </section>
 
       <section className="mt-28">
-        <h2 className="reveal max-w-2xl font-serif text-[clamp(2rem,4vw,3rem)] font-medium leading-tight tracking-[-0.02em]">
+        <h2 className="reveal max-w-2xl font-serif text-[clamp(2.5rem,5vw,3.75rem)] font-semibold leading-[1.08] tracking-[-0.025em] text-[var(--text)]">
           Standing on open source.
         </h2>
-        <ul className="reveal mt-10 grid gap-x-10 gap-y-6 border-t border-[var(--border)] pt-8 sm:grid-cols-2">
+        <ul className="reveal mt-10 grid gap-x-10 gap-y-6 sm:grid-cols-2">
           {STANDING_ON.map(([name, licence, what]) => (
             <li key={name}>
               <p className="text-[15px] font-medium text-[var(--text)]">{name}</p>

@@ -7,9 +7,9 @@ import "./globals.css";
 
 // Self-hosted (latin, variable) instead of next/font/google: fetching from Google at
 // build time made Turbopack builds fail intermittently. Licences: ./fonts/*-OFL.txt
-const geist = localFont({
-  src: "./fonts/geist.woff2",
-  variable: "--font-geist-sans",
+const sans = localFont({
+  src: "./fonts/inter.woff2",
+  variable: "--font-sans",
   weight: "100 900",
 });
 
@@ -23,7 +23,7 @@ const serif = localFont({
 });
 
 const mono = localFont({
-  src: "./fonts/geistmono.woff2",
+  src: "./fonts/jetbrainsmono.woff2",
   variable: "--font-mono",
   weight: "100 900",
   // Only used for small data labels, so don't compete with the body font for bandwidth
@@ -45,19 +45,13 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-// Runs before React hydrates — prevents flash of wrong theme on load
-const themeScript = `(function(){try{var t=localStorage.getItem('ritro-theme'),d=window.matchMedia('(prefers-color-scheme:dark)').matches;if(t==='dark'||(!t&&d))document.documentElement.classList.add('dark')}catch(e){}})();`;
-
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
       <body
-        className={`${geist.variable} ${serif.variable} ${mono.variable} antialiased`}
+        className={`${sans.variable} ${serif.variable} ${mono.variable} antialiased`}
       >
         {children}
         <Analytics />

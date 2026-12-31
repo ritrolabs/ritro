@@ -45,8 +45,8 @@ export default function SearchDemo() {
   const results = matches(query);
 
   return (
-    <div className="rounded-md border border-[var(--border-2)] bg-[var(--surface)] p-5 shadow-[var(--shadow-lift)]">
-      <label className="flex h-11 items-center gap-2.5 rounded-md border border-[var(--border-2)] bg-[var(--bg)] px-3.5 focus-within:border-[var(--accent)]">
+    <div className="rounded-[8px] border border-[var(--border-2)] bg-[var(--surface)] p-5 shadow-[var(--shadow-lift)]">
+      <label className="flex h-11 items-center gap-2.5 rounded-[8px] border border-[var(--border-2)] bg-[var(--bg)] px-3.5 focus-within:border-[var(--accent)]">
         <Search size={15} aria-hidden className="shrink-0 text-[var(--accent)]" />
         <span className="sr-only">Search the example archive</span>
         <input
@@ -71,7 +71,7 @@ export default function SearchDemo() {
         {results.length} of {EXAMPLES.length} saves
       </p>
 
-      <ul className="mt-1 divide-y divide-[var(--border)]">
+      <ul className="mt-1 space-y-1">
         {results.map((r) => (
           <li
             key={r.title}
@@ -90,7 +90,7 @@ export default function SearchDemo() {
                   key={t}
                   type="button"
                   onClick={() => setQuery(t)}
-                  className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs text-[var(--accent)] transition-transform hover:-translate-y-px"
+                  className="rounded-[6px] bg-[var(--accent-soft)] px-2 py-0.5 text-xs text-[var(--accent)] transition-transform hover:-translate-y-px"
                 >
                   {t}
                 </button>
