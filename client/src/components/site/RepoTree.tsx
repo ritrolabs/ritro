@@ -65,7 +65,7 @@ export default function RepoTree() {
 
   return (
     // Dark on purpose, like a code window: it stays dark on the white site
-    <div className="grid overflow-hidden rounded-[8px] bg-[#0A0A0A] text-[#FAFAFA] md:grid-cols-5">
+    <div className="on-dark grid overflow-hidden rounded-[8px] bg-[#0A0A0A] text-[#FAFAFA] md:grid-cols-5">
       <div className="p-5 md:col-span-2 md:border-r md:border-[#2A2A2A] md:p-6">
         <p className="font-data text-[13px] text-[#8A8A93]">ritro/</p>
         <ul className="mt-4 space-y-1" aria-label="Repository folders">

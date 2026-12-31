@@ -79,7 +79,7 @@ textarea {
 input::placeholder,
 textarea::placeholder {
   color: var(--text-dim);
-  opacity: 0.7;
+  opacity: 1;
 }
 
 /* Pressed state for every control; opacity only, so it never fights a transform utility */
@@ -448,4 +448,9 @@ p {
   width: 0.5rem;
   height: 0.5rem;
   background: currentColor;
+}
+
+/* Keyboard focus on dark panels: the accent is too dark to see on near-black */
+.on-dark :focus-visible {
+  outline-color: #B8B4F5;
 }

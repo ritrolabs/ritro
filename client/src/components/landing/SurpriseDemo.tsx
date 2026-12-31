@@ -27,11 +27,9 @@ export default function SurpriseDemo() {
         {save ? "Surprise me again" : "Try Surprise me"}
       </button>
 
-      {save && (
-        <p aria-live="polite" className="text-sm text-[var(--text-muted)]">
-          {save.title}, saved {save.savedMonthsAgo} months ago.
-        </p>
-      )}
+      <p aria-live="polite" className="text-sm text-[var(--text-muted)]">
+        {save && `${save.title}, saved ${save.savedMonthsAgo} months ago.`}
+      </p>
     </div>
   );
 }
