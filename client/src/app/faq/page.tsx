@@ -62,7 +62,7 @@ const FAQS: [question: string, answer: ReactNode][] = [
 export default function FaqPage() {
   return (
     <ContentPage title="Questions, answered." lead="The things people ask before they trust Ritro with their saves.">
-      <div className="reveal mt-12 max-w-3xl divide-y divide-[var(--border)] border-y border-[var(--border)]">
+      <div className="reveal mt-12 max-w-3xl space-y-8">
         {FAQS.map(([question, answer]) => (
           <details key={question} className="group py-5">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-6 font-serif text-xl text-[var(--text)] [&::-webkit-details-marker]:hidden">

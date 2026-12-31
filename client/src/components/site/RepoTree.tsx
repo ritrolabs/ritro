@@ -64,38 +64,48 @@ export default function RepoTree() {
   const entry = TREE[open];
 
   return (
-    <div className="glass-panel grid overflow-hidden rounded-2xl md:grid-cols-5">
-      <ul className="border-b border-[var(--border)] p-3 md:col-span-2 md:border-b-0 md:border-r" aria-label="Repository folders">
-        {TREE.map((e, i) => {
-          const active = i === open;
-          const Icon = active ? FolderOpen : Folder;
-          return (
-            <li key={e.path}>
-              <button
-                type="button"
-                onClick={() => setOpen(i)}
-                aria-pressed={active}
-                className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-left font-data text-[13px] transition-colors ${
-                  active ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
-                }`}
-              >
-                <Icon size={15} aria-hidden className="shrink-0" />
-                {e.path}/
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {/* The live region stays mounted; only the inner block is keyed so it re-animates */}
+    // Dark on purpose, like a code window: it stays dark on the white site
+    <div className="grid overflow-hidden rounded-[8px] bg-[#0A0A0A] text-[#FAFAFA] md:grid-cols-5">
+      <div className="p-5 md:col-span-2 md:border-r md:border-[#2A2A2A] md:p-6">
+        <p className="font-data text-[13px] text-[#8A8A93]">ritro/</p>
+        <ul className="mt-4 space-y-1" aria-label="Repository folders">
+          {TREE.map((e, i) => {
+            const active = i === open;
+            const Icon = active ? FolderOpen : Folder;
+            return (
+              <li key={e.path}>
+                <button
+                  type="button"
+                  onClick={() => setOpen(i)}
+                  aria-pressed={active}
+                  className={`flex w-full items-center gap-3 rounded-[8px] px-3 py-2.5 text-left font-data text-[14px] transition-colors ${
+                    active
+                      ? "bg-[#1E1E22] text-[#FAFAFA] ring-[1.5px] ring-inset ring-[var(--accent)]"
+                      : "text-[#B4B4BC] hover:bg-[#151518] hover:text-[#FAFAFA]"
+                  }`}
+                >
+                  <Icon size={16} aria-hidden className="shrink-0" />
+                  <span className="min-w-0 flex-1 truncate">{e.path}/</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
       <div className="md:col-span-3" aria-live="polite">
-        <div key={entry.path} className="animate-fade-up p-6 md:p-8">
-          <p className="font-data text-xs text-[var(--text-dim)]">{entry.path}/</p>
-          <p className="mt-2 font-serif text-2xl leading-snug text-[var(--text)]">{entry.summary}</p>
-          <dl className="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+        <div key={entry.path} className="animate-fade-up p-6 md:p-10">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="rounded-[6px] border border-[#3A3A42] px-3 py-0.5 font-sans text-[12px] font-medium text-[#FAFAFA]">AGPL-3.0</span>
+            <span className="font-data text-[13px] text-[#8A8A93]">{entry.path}/</span>
+          </div>
+          <p className="mt-6 font-sans text-[26px] font-semibold leading-[1.2] tracking-[-0.02em] text-[#FAFAFA] md:text-[30px]">
+            {entry.summary}
+          </p>
+          <dl className="mt-8 grid gap-x-8 gap-y-5 sm:grid-cols-2">
             {entry.items.map(([name, what]) => (
               <div key={name}>
-                <dt className="font-data text-[13px] text-[var(--text)]">{name}</dt>
-                <dd className="mt-0.5 text-sm text-[var(--text-muted)]">{what}</dd>
+                <dt className="font-data text-[14px] text-[#FAFAFA]">{name}</dt>
+                <dd className="mt-1 text-[15px] leading-relaxed text-[#A0A0A8]">{what}</dd>
               </div>
             ))}
           </dl>

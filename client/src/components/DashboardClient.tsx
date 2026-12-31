@@ -435,7 +435,7 @@ export default function DashboardClient({
       {/* Collections */}
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <span className="font-serif text-[15px] italic text-[var(--text-muted)]">
+          <span className="font-serif text-[15px] font-medium text-[var(--text-muted)]">
             Collections
           </span>
           {!creatingCollection && (
@@ -466,12 +466,12 @@ export default function DashboardClient({
               autoFocus
               maxLength={100}
               aria-label="New collection name"
-              className="text-xs flex-1 rounded-md border border-[var(--border-2)] bg-[var(--surface-2)] px-2.5 py-1.5 text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)] transition-colors"
+              className="text-xs flex-1 rounded-[8px] border border-[var(--border-2)] bg-[var(--surface-2)] px-2.5 py-1.5 text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)] transition-colors"
             />
             <button
               onClick={handleCreateCollection}
               disabled={!newCollectionName.trim()}
-              className="text-xs px-2.5 py-1.5 rounded-md bg-[var(--accent)] text-[var(--accent-text)] disabled:opacity-40 transition-opacity"
+              className="text-xs px-2.5 py-1.5 rounded-[8px] bg-[var(--accent)] text-[var(--accent-text)] disabled:opacity-40 transition-opacity"
             >
               Create
             </button>
@@ -480,7 +480,7 @@ export default function DashboardClient({
                 setCreatingCollection(false);
                 setNewCollectionName("");
               }}
-              className="text-xs px-2 py-1.5 rounded-md border border-[var(--border)] text-[var(--text-dim)] hover:text-[var(--text)] transition-colors"
+              className="text-xs px-2 py-1.5 rounded-[8px] border border-[var(--border)] text-[var(--text-dim)] hover:text-[var(--text)] transition-colors"
               aria-label="Cancel"
             >
               <X size={12} strokeWidth={2} aria-hidden />
@@ -498,7 +498,7 @@ export default function DashboardClient({
                         activeCollection === col.id ? null : col.id,
                       )
                     }
-                    className={`text-xs pl-3 pr-6 py-1.5 rounded-full border transition-colors duration-100 inline-flex items-center gap-1.5 ${
+                    className={`text-xs pl-3 pr-6 py-1.5 rounded-[6px] border transition-colors duration-100 inline-flex items-center gap-1.5 ${
                       activeCollection === col.id
                         ? "bg-[var(--accent)] text-[var(--accent-text)] border-[var(--accent)]"
                         : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
@@ -532,7 +532,7 @@ export default function DashboardClient({
           {collections.length === 0 && !creatingCollection && (
             <button
               onClick={() => setCreatingCollection(true)}
-              className="text-xs px-3 py-1.5 rounded-full border border-dashed border-[var(--border-2)] text-[var(--text-dim)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors duration-100 inline-flex items-center gap-1.5"
+              className="text-xs px-3 py-1.5 rounded-[6px] border border-dashed border-[var(--border-2)] text-[var(--text-dim)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors duration-100 inline-flex items-center gap-1.5"
             >
               <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
@@ -547,15 +547,11 @@ export default function DashboardClient({
       {/* Tag filter pills */}
       {tagPills.length > 0 && (
         <div className="flex flex-col gap-3">
-        <span className="font-serif text-[15px] italic text-[var(--text-muted)]">Tags</span>
-        <div className="flex flex-wrap gap-2">
+        <span className="font-serif text-[15px] font-medium text-[var(--text-muted)]">Tags</span>
+        <div className="flex flex-col items-start gap-1">
           <button
             onClick={() => setActiveTag(null)}
-            className={`text-xs px-3 py-1.5 rounded-full border transition-colors duration-100 ${
-              activeTag === null
-                ? "bg-[var(--accent)] text-[var(--accent-text)] border-[var(--accent)]"
-                : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
-            }`}
+            className={`py-1 text-sm transition-colors duration-100 ${activeTag === null ? "font-medium text-[var(--accent)]" : "text-[var(--text-muted)] hover:text-[var(--text)]"}`}
           >
             All
           </button>
@@ -564,11 +560,7 @@ export default function DashboardClient({
               <button
                 key={tag}
                 onClick={() => setActiveTag(activeTag === tag ? null : tag)}
-                className={`text-xs px-3 py-1.5 rounded-full border transition-colors duration-100 ${
-                  activeTag === tag
-                    ? "bg-[var(--accent)] text-[var(--accent-text)] border-[var(--accent)]"
-                    : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                }`}
+                className={`py-1 text-sm transition-colors duration-100 ${activeTag === tag ? "font-medium text-[var(--accent)]" : "text-[var(--text-muted)] hover:text-[var(--text)]"}`}
               >
                 {tag}
               </button>
@@ -577,7 +569,7 @@ export default function DashboardClient({
           {tagPills.length > TAG_LIMIT && (
             <button
               onClick={() => setShowAllTags((v) => !v)}
-              className="text-xs px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text-dim)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors duration-100"
+              className="py-1 text-sm text-[var(--text-dim)] hover:text-[var(--text)] transition-colors duration-100"
             >
               {showAllTags
                 ? "Show less"
@@ -591,40 +583,6 @@ export default function DashboardClient({
       </aside>
 
       <div className="flex min-w-0 flex-col gap-5 lg:col-start-2 lg:row-start-2">
-      {/* Search */}
-      <div className="relative">
-        <svg aria-hidden="true"
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--accent)] pointer-events-none"
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search bookmarks..."
-          aria-label="Search bookmarks"
-          className="w-full h-11 rounded-md border border-[var(--border-2)] bg-[var(--surface)] pl-9 pr-16 text-sm text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)] transition-colors duration-100"
-        />
-        {query && (
-          <button
-            onClick={() => setQuery("")}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-dim)] hover:text-[var(--text)] transition-colors"
-          >
-            Clear
-          </button>
-        )}
-      </div>
-
       {/* Stats + Surprise me */}
       <div className="flex items-center justify-between">
         <p className="text-xs text-[var(--text-dim)]">
@@ -637,7 +595,7 @@ export default function DashboardClient({
             onClick={handleSurpriseMe}
             disabled={surpriseLoading}
             aria-label="Show a random saved bookmark"
-            className="text-xs px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-40 transition-colors duration-100 inline-flex items-center gap-1.5"
+            className="text-xs px-3 py-1.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-40 transition-colors duration-100 inline-flex items-center gap-1.5"
           >
             {surpriseLoading ? "…" : (
               <>
@@ -651,7 +609,7 @@ export default function DashboardClient({
 
       {/* Active collection banner */}
       {activeCollection && activeCollectionName && (
-        <div className="flex items-center justify-between rounded-md border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2">
+        <div className="flex items-center justify-between rounded-[8px] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2">
           <span className="flex items-center gap-2 text-xs font-medium text-[var(--accent)]">
             <svg aria-hidden="true"
               width="12"
@@ -667,7 +625,7 @@ export default function DashboardClient({
             </svg>
             {activeCollectionName}
             <span className="font-normal opacity-70">
-              - {filtered.length} bookmark{filtered.length !== 1 ? "s" : ""}
+              {filtered.length} bookmark{filtered.length !== 1 ? "s" : ""}
             </span>
           </span>
           <button
@@ -748,7 +706,7 @@ export default function DashboardClient({
       {/* No bookmarks at all */}
       {localBookmarks.length === 0 && (
         <div
-          className="flex flex-col items-center justify-center gap-4 rounded-md border border-[var(--border)] bg-[var(--surface)] text-center"
+          className="flex flex-col items-center justify-center gap-4 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-center"
           style={{ padding: "48px 32px" }}
         >
           <div>
@@ -764,7 +722,7 @@ export default function DashboardClient({
 
       {/* Empty filter state */}
       {localBookmarks.length > 0 && filtered.length === 0 && (activeTag || query || activeCollection) && (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-[var(--border)] bg-[var(--surface)] text-center py-12">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-center py-12">
           <p className="text-sm text-[var(--text-muted)]">
             No bookmarks found
             {query && (
@@ -805,6 +763,40 @@ export default function DashboardClient({
           </button>
         </div>
       )}
+
+      {/* Search */}
+      <div className="relative">
+        <svg aria-hidden="true"
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--accent)] pointer-events-none"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search bookmarks..."
+          aria-label="Search bookmarks"
+          className="w-full h-11 rounded-[8px] border border-[var(--border-2)] bg-[var(--surface)] pl-9 pr-16 text-sm text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)] transition-colors duration-100"
+        />
+        {query && (
+          <button
+            onClick={() => setQuery("")}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-dim)] hover:text-[var(--text)] transition-colors"
+          >
+            Clear
+          </button>
+        )}
+      </div>
 
       {/* Bookmark list / grid */}
       {filtered.length > 0 &&
@@ -878,7 +870,7 @@ export default function DashboardClient({
           onKeyDown={(e) => { if (e.key === "Escape") { setSurpriseBookmark(null); setSurpriseError(null); } }}
         >
           <div
-            className="w-full max-w-lg rounded-md border border-[var(--border)] bg-[var(--bg)] p-5 shadow-[var(--shadow-lift)]"
+            className="w-full max-w-lg rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-5 shadow-[var(--shadow-lift)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
@@ -889,7 +881,7 @@ export default function DashboardClient({
                 </span>
                 {surpriseBookmark && (
                   // The return-slip stamp lands when a save comes back
-                  <span className="date-stamp animate-stamp" style={{ ["--stamp-tilt" as string]: "-3deg" }}>
+                  <span className="date-stamp">
                     Back{" "}
                     {new Date().getDate()} {new Date().toLocaleDateString("en-US", { month: "short" })}
                   </span>
@@ -927,7 +919,7 @@ export default function DashboardClient({
             <button
               onClick={handleSurpriseMe}
               disabled={surpriseLoading}
-              className="mt-4 w-full text-xs py-2.5 rounded-md border border-[var(--border-2)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-40 transition-colors duration-100"
+              className="mt-4 w-full text-xs py-2.5 rounded-[8px] border border-[var(--border-2)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-40 transition-colors duration-100"
             >
               {surpriseLoading ? "Finding…" : "Try another"}
             </button>

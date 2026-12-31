@@ -48,7 +48,7 @@ export default function SaveUrlForm() {
   }
 
   return (
-    <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-4">
+    <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-4">
       <form onSubmit={handleSubmit} className="flex gap-2">
         <label htmlFor="bookmark-url" className="sr-only">
           URL
@@ -61,12 +61,12 @@ export default function SaveUrlForm() {
           placeholder="Paste a URL to save..."
           autoComplete="url"
           required
-          className="flex-1 h-12 rounded-md border border-[var(--border-2)] bg-[var(--surface)] px-4 text-sm text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)] transition-colors duration-100"
+          className="flex-1 h-12 rounded-[8px] border border-[var(--border-2)] bg-[var(--surface)] px-4 text-sm text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)] transition-colors duration-100"
         />
         <button
           type="submit"
           disabled={loading || !url}
-          className="h-12 rounded-md bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] hover:shadow-[var(--shadow-lift)] disabled:opacity-50 transition-[background-color,box-shadow,transform] duration-150 active:scale-95"
+          className="h-12 rounded-[8px] bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] hover:shadow-[var(--shadow-lift)] disabled:opacity-50 transition-[background-color,box-shadow,transform] duration-150 active:scale-95"
         >
           {loading ? "Saving…" : "Save"}
         </button>
@@ -74,7 +74,7 @@ export default function SaveUrlForm() {
       {error && <p className="text-xs text-[var(--error)] mt-2">{error}</p>}
 
       {/* Bookmarklet install strip */}
-      <div className="flex items-center gap-2 mt-3 pt-3 border-t border-[var(--border)]">
+      <div className="flex items-center gap-2 mt-4">
         <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--text-dim)] flex-shrink-0">
           <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
         </svg>

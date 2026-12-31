@@ -58,7 +58,7 @@ export default function ReturnSlip({ todayIso }: { todayIso: string }) {
   return (
     <figure ref={ref} className="relative mx-auto w-full max-w-sm" aria-label="Example: a link being saved, tagged and brought back">
       {/* The save box the link is typed into */}
-      <div className="mb-3 flex h-11 items-center gap-2 rounded-md border border-[var(--border-2)] bg-[var(--surface)] pl-3 pr-1.5 shadow-[var(--shadow-lift)]">
+      <div className="mb-3 flex h-11 items-center gap-2 rounded-[8px] border border-[var(--border-2)] bg-[var(--surface)] pl-3 pr-1.5 shadow-[var(--shadow-lift)]">
         <span className="min-w-0 flex-1 truncate font-data text-[12px] text-[var(--text)]">
           {typed}
           {typing && <span className="ml-px inline-block h-3.5 w-px translate-y-0.5 animate-skeleton bg-[var(--accent)]" />}
@@ -73,12 +73,12 @@ export default function ReturnSlip({ todayIso }: { todayIso: string }) {
       </div>
 
       <div
-        className={`rounded-md border border-[var(--border-2)] bg-[var(--surface)] px-6 pb-7 pt-5 shadow-[var(--shadow-lift)] transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`rounded-[8px] border border-[var(--border-2)] bg-[var(--surface)] px-6 pb-7 pt-5 shadow-[var(--shadow-lift)] transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           show(CARD_AT) && !leaving ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
         }`}
       >
-        <div className="flex items-baseline justify-between gap-4 border-b border-[var(--border-2)] pb-3">
-          <span className="font-serif text-sm italic text-[var(--text-muted)]">Ritro archive</span>
+        <div className="flex items-baseline justify-between gap-4 pb-3">
+          <span className="font-serif text-sm text-[var(--text-muted)]">Ritro archive</span>
           <span className="font-data text-[11px] text-[var(--text-dim)]">No. {417 + index}</span>
         </div>
 
@@ -90,7 +90,7 @@ export default function ReturnSlip({ todayIso }: { todayIso: string }) {
           {demo.tags.map((tag, i) => (
             <li
               key={tag}
-              className={`rounded-full border border-[var(--border-2)] px-2.5 py-0.5 text-xs text-[var(--text-muted)] transition-[opacity,transform] duration-300 ${
+              className={`rounded-[6px] border border-[var(--border-2)] px-2.5 py-0.5 text-xs text-[var(--text-muted)] transition-[opacity,transform] duration-300 ${
                 show(TAG_AT + i * TAG_STEP) ? "scale-100 opacity-100" : "scale-75 opacity-0"
               }`}
             >
@@ -106,7 +106,7 @@ export default function ReturnSlip({ todayIso }: { todayIso: string }) {
             </span>
           )}
           {show(BACK_AT) && (
-            <span key={`b${index}`} className={`date-stamp ${animate ? "animate-stamp" : ""}`} style={{ ["--stamp-tilt" as string]: "2.5deg", transform: animate ? undefined : "rotate(2.5deg)" }}>
+            <span key={`b${index}`} className="date-stamp">
               Back {stampDate(new Date(todayIso))}
             </span>
           )}

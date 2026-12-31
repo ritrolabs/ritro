@@ -4,15 +4,14 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ── Design tokens ──────────────────────────────────────────────────────────
-   Paper and ink, with one stamp-pad violet accent. Every text colour here
-   passes WCAG AA on both --bg and --surface, in both themes. */
+   One white theme, with a lavender accent. Every text colour passes WCAG AA on --bg and --surface. */
 :root {
   --bg:          #FFFFFF;
   --surface:     #FAFAFA;
   --surface-2:   #F4F4F5;
 
-  --border:      #E4E4E7;
-  --border-2:    #D4D4D8;
+  --border:      #CFCFD6;
+  --border-2:    #9B9BA5;
 
   --text:        #0A0A0A;
   --text-muted:  #52525B;
@@ -38,33 +37,6 @@
   color-scheme: light;
 }
 
-.dark {
-  --bg:          #0A0A0A;
-  --surface:     #141414;
-  --surface-2:   #1C1C1C;
-
-  --border:      rgba(255, 255, 255, 0.09);
-  --border-2:    rgba(255, 255, 255, 0.17);
-
-  --text:        #FAFAFA;
-  --text-muted:  #A1A1AA;
-  --text-dim:    #8E8E96;
-
-  --accent:       #ABA6F2;
-  --accent-hover: #C4C0F7;
-  --accent-text:  #0A0A0A;
-  --accent-soft:  rgba(171, 166, 242, 0.12);
-  --highlight:    rgba(124, 118, 236, 0.45);
-
-  --error:       #F28B82;
-  --error-bg:    #2A1513;
-  --success:     #8CC79A;
-
-  --shadow-lift: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px -14px rgba(0, 0, 0, 0.6);
-
-  color-scheme: dark;
-}
-
 /* ── Base ───────────────────────────────────────────────────────────────── */
 html {
   scroll-behavior: smooth;
@@ -77,9 +49,11 @@ body {
 }
 
 body {
+  font-size: 1rem;
+  line-height: 1.6;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
   font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
   transition: background 0.2s ease, color 0.2s ease;
@@ -101,14 +75,25 @@ textarea {
   caret-color: var(--accent);
 }
 
+/* Example text in fields is a hint, so it sits quieter than typed text */
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-dim);
+  opacity: 0.7;
+}
+
 /* Pressed state for every control; opacity only, so it never fights a transform utility */
 a:active,
 button:not(:disabled):active {
   opacity: 0.85;
 }
 
-/* No one-word last lines on heads; tidier rag on copy */
+/* Headings: serif, medium weight, tight leading. Body copy keeps a comfortable measure. */
 h1, h2, h3 {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
   text-wrap: balance;
 }
 p {
@@ -135,20 +120,15 @@ p {
   font-variant-numeric: tabular-nums;
 }
 
-/* The signature: an ink stamp, used only for "Back", the moment a save returns */
+/* The date a save came back: a plain label, not a stamp */
 .date-stamp {
   display: inline-flex;
   align-items: center;
-  gap: 0.4em;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--accent);
-  border: 1.5px solid currentColor;
-  border-radius: 3px;
-  padding: 0.2em 0.55em;
-  line-height: 1.2;
   white-space: nowrap;
 }
 
@@ -161,7 +141,7 @@ p {
   font-weight: 500;
   color: var(--accent);
   border: 1.5px dashed var(--accent);
-  border-radius: 999px;
+  border-radius: 6px;
   padding: 0.3rem 0.85rem;
   cursor: grab;
   user-select: none;
@@ -196,9 +176,8 @@ p {
   max-width: 56rem;
   height: 3.5rem;
   border-radius: 1rem;
-  background: color-mix(in srgb, var(--surface) 70%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
+  /* Solid, not frosted: a live blur is redrawn on every scroll frame and made scrolling lag */
+  background: var(--surface);
   border-color: var(--border);
   box-shadow: var(--shadow-lift);
 }
@@ -312,13 +291,6 @@ p {
   50%       { opacity: 0.5; }
 }
 
-/* A stamp lands: slight overshoot in scale, settles crooked like a real one */
-@keyframes stamp-in {
-  0%   { opacity: 0; transform: scale(1.35) rotate(var(--stamp-tilt, -4deg)); filter: blur(2px); }
-  60%  { opacity: 1; transform: scale(0.97) rotate(var(--stamp-tilt, -4deg)); filter: blur(0); }
-  100% { opacity: 1; transform: scale(1) rotate(var(--stamp-tilt, -4deg)); }
-}
-
 .animate-fade-up {
   animation: fade-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -331,9 +303,6 @@ p {
   animation: pulse-subtle 1.8s ease-in-out infinite;
 }
 
-.animate-stamp {
-  animation: stamp-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
 
 .tag-enter {
   animation: fade-up 0.15s ease both;
@@ -348,9 +317,7 @@ p {
 
 /* Frosted panel for feature blocks on content pages */
 .glass-panel {
-  background: color-mix(in srgb, var(--surface) 62%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
+  background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-lift);
 }
@@ -440,4 +407,45 @@ p {
 }
 .confirm-ok:hover {
   opacity: 0.9;
+}
+
+/* Keycaps for shortcuts: static, with a very light purple tint */
+.keycaps {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.keycap {
+  display: inline-block;
+  min-width: 3.25rem;
+  padding: 0.5rem 0.9rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border-2));
+  border-bottom: 3px solid color-mix(in srgb, var(--accent) 22%, var(--border-2));
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.9375rem;
+  text-align: center;
+  color: var(--text);
+}
+
+/* Section label: a small square marker and a short name above a section heading */
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.eyebrow::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  background: currentColor;
 }

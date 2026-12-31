@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import ThemeToggle from "./ThemeToggle";
 
 export default function Header({ email }: { email: string }) {
   const router = useRouter();
@@ -27,16 +26,15 @@ export default function Header({ email }: { email: string }) {
       </div>
       <div className="flex items-center gap-1">
         <span className="text-xs text-[var(--text-dim)] hidden sm:block mr-2">{email}</span>
-        <ThemeToggle />
         <Link
           href="/app/settings"
-          className="h-8 px-3 inline-flex items-center text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] rounded-md transition-colors duration-100"
+          className="h-8 px-3 inline-flex items-center text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] rounded-[8px] transition-colors duration-100"
         >
           Settings
         </Link>
         <button
           onClick={handleLogout}
-          className="h-8 px-3 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] rounded-md transition-colors duration-100"
+          className="h-8 px-3 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] rounded-[8px] transition-colors duration-100"
         >
           Log out
         </button>

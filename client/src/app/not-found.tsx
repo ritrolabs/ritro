@@ -17,7 +17,7 @@ export default function NotFound() {
         </p>
         <Link
           href="/"
-          className="mt-8 inline-flex h-11 items-center rounded-md bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-text)] hover:bg-[var(--accent-hover)]"
+          className="mt-8 inline-flex h-11 items-center rounded-[8px] bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-text)] hover:bg-[var(--accent-hover)]"
         >
           Back to Ritro
         </Link>

@@ -42,14 +42,14 @@ export function SaveStepDemo() {
         {["Alt", "Shift", "S"].map((k, i) => (
           <kbd
             key={k}
-            className="step-key inline-flex h-8 min-w-8 items-center justify-center rounded-md bg-[var(--text)] px-2.5 font-data text-xs font-medium text-[var(--bg)] shadow-[0_3px_0_var(--text-muted)]"
+            className="step-key inline-flex h-9 min-w-9 items-center justify-center rounded-[8px] border border-[var(--border-2)] border-b-[3px] bg-[var(--surface)] px-3 font-data text-sm font-medium text-[var(--text)]"
             style={{ ["--down-at" as string]: `${0.5 + i * 0.35}s` }}
           >
             {k}
           </kbd>
         ))}
       </div>
-      <div className="step-saved mt-5 flex items-center gap-2.5 rounded-md border border-[var(--border-2)] bg-[var(--surface)] px-4 py-3 shadow-[var(--shadow-lift)]">
+      <div className="step-saved mt-5 flex items-center gap-2.5 rounded-[8px] border border-[var(--border-2)] bg-[var(--surface)] px-4 py-3 shadow-[var(--shadow-lift)]">
         <Check size={14} aria-hidden className="shrink-0 text-[var(--accent)]" />
         <span className="text-sm text-[var(--text)]">Saved</span>
         <span className="min-w-0 truncate font-data text-xs text-[var(--text-dim)]">{SAVE.url}</span>
@@ -61,7 +61,7 @@ export function SaveStepDemo() {
 export function FileStepDemo() {
   return (
     <PlayOnView label="Example: a saved link gets its description, then AI tags a few seconds later">
-      <div className="rounded-md border border-[var(--border-2)] bg-[var(--surface)] p-4 shadow-[var(--shadow-lift)]">
+      <div className="rounded-[8px] border border-[var(--border-2)] bg-[var(--surface)] p-4 shadow-[var(--shadow-lift)]">
         <p className="font-data text-[11px] text-[var(--text-dim)]">{FILE.site}</p>
         <p className="mt-1 font-serif text-[17px] font-medium leading-snug text-[var(--text)]">{FILE.title}</p>
         <p className="step-desc mt-1 text-sm text-[var(--text-muted)]">{FILE.description}</p>
@@ -72,7 +72,7 @@ export function FileStepDemo() {
             {FILE.tags.map((tag, i) => (
               <span
                 key={tag}
-                className="step-tag rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs text-[var(--accent)]"
+                className="step-tag rounded-[6px] bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs text-[var(--accent)]"
                 style={{ ["--tag-at" as string]: `${3.4 + i * 0.35}s` }}
               >
                 {tag}
