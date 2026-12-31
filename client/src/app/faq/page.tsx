@@ -21,7 +21,7 @@ const FAQS: [question: string, answer: ReactNode][] = [
   ],
   [
     "Where do the tags come from?",
-    "A few seconds after you save, Google Gemini reads the page title and description and suggests tags. You can remove any tag or add your own. If tagging fails, the save is kept and Ritro tries again later.",
+    "A few seconds after you save, Google Gemini reads the page title and description and suggests tags. If one of your collections clearly fits, the save is filed there, and you can change that. You can remove any tag or add your own. If tagging fails, the save is kept and Ritro tries again later.",
   ],
   [
     "Where is my data stored?",
@@ -32,7 +32,7 @@ const FAQS: [question: string, answer: ReactNode][] = [
   ],
   [
     "Does anyone read my saves?",
-    "Ritro never reads them. To suggest tags, each page title and description is sent to Google Gemini on its free tier, where Google may use it to improve its products and reviewers may read it. Avoid saving pages whose titles you consider sensitive.",
+    "Ritro never reads them. To suggest tags and pick a collection, each page title and description is sent to Google Gemini on its free tier, along with the names of your collections if you have any. Google may use this text to improve its products and reviewers may read it. Avoid saving pages or naming collections with anything you consider sensitive.",
   ],
   [
     "Can I export or delete everything?",

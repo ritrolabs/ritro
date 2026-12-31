@@ -11,7 +11,7 @@ const CONTACT = "minitjain.work@gmail.com";
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="10 November 2026">
+    <LegalPage title="Privacy Policy" updated="31 December 2026">
       <p>
         Ritro is a personal, non-commercial project run by Minit Jain, an individual based in
         India. This policy explains what data Ritro (the website at ritro.vercel.app and the Ritro
@@ -93,10 +93,11 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Google Gemini API</strong>: receives the title and description of each page you
-          save, to suggest tags. Ritro currently uses Gemini&apos;s free tier. Under Google&apos;s
+          save, to suggest tags. If you have collections, it also receives their names, to pick one
+          for the new save. Ritro currently uses Gemini&apos;s free tier. Under Google&apos;s
           terms for that tier, Google may use this text to improve its products, and human
           reviewers may read it after it has been disconnected from Ritro&apos;s account. Don&apos;t
-          rely on Ritro for pages whose titles or descriptions you consider sensitive.
+          rely on Ritro for pages whose titles, descriptions or collection names you consider sensitive.
         </li>
         <li>
           <strong>Upstash</strong>: rate limiting (counters tied to your account ID) and the queue
