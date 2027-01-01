@@ -36,5 +36,9 @@
   "host_permissions": [
     "https://gfdwrzaeofehgpwuulvr.supabase.co/*",
     "https://ritro.vercel.app/*"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
   ]
 }

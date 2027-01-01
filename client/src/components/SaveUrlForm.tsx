@@ -40,8 +40,8 @@ export default function SaveUrlForm() {
 
       setUrl("");
       router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "something went wrong");
+    } catch {
+      setError("Could not save this link. Try again.");
     } finally {
       setLoading(false);
     }

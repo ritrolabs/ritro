@@ -156,18 +156,15 @@ export default function DashboardClient({
     });
   }
 
-  // Reconcile membershipOverrides when fresh bookmarks arrive (React setState-during-render pattern)
-  const [prevBookmarks, setPrevBookmarks] = useState(bookmarks);
-  if (prevBookmarks !== bookmarks) {
-    setPrevBookmarks(bookmarks);
-    setMembershipOverrides((prev) => reconcileMembershipOverrides(prev, bookmarks, pendingMembership));
+  function reconcileWith(records: BookmarkItem[]) {
+    setMembershipOverrides((prev) => reconcileMembershipOverrides(prev, records, pendingMembership));
     // Once the server has every local tag, drop the override so newer AI tags can show
     setTagOverrides((prev) => {
       let changed = false;
       const next = new Map(prev);
       for (const [id, override] of prev) {
-        const canonical = bookmarks.find((b) => b.id === id);
-        if (!canonical || allTagsSaved(override, canonical.tags)) { next.delete(id); changed = true; }
+        const canonical = records.find((b) => b.id === id);
+        if (canonical && allTagsSaved(override, canonical.tags)) { next.delete(id); changed = true; }
       }
       return changed ? next : prev;
     });
@@ -198,11 +195,83 @@ export default function DashboardClient({
       .map(([name]) => name);
   }, [localBookmarks, tagOverrides]);
 
+  // Saves that match the query by meaning. Tagged with the query so a late answer for an old query is ignored.
+  const [meaning, setMeaning] = useState<{ key: string; items: BookmarkItem[]; available: boolean }>({
+    key: "",
+    items: [],
+    available: true,
+  });
+
+  // What was asked: the text plus the active filters, which the server applies before its limits
+  const searchKey = JSON.stringify({ q: query.trim(), collectionId: activeCollection, tag: activeTag });
+  // Bumped to ask again when fresh server data may have changed a search-only result
+  const [searchVersion, setSearchVersion] = useState(0);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) return;
+    const controller = new AbortController();
+    // Wait for typing to pause so each keystroke doesn't cost a Gemini call
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/bookmarks/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: searchKey,
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(`search failed: ${res.status}`);
+        const data: { results: BookmarkItem[]; meaningAvailable: boolean } = await res.json();
+        setMeaning({ key: searchKey, items: data.results, available: data.meaningAvailable });
+      } catch {
+        if (controller.signal.aborted) return;
+        // A failed repeat keeps the results already on screen
+        setMeaning((prev) => (prev.key === searchKey ? prev : { key: searchKey, items: [], available: false }));
+      }
+    }, 400);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, searchKey, searchVersion]);
+
+  // Reconcile overrides when fresh records arrive (React setState-during-render pattern)
+  const [prevBookmarks, setPrevBookmarks] = useState(bookmarks);
+  if (prevBookmarks !== bookmarks) {
+    setPrevBookmarks(bookmarks);
+    reconcileWith(bookmarks);
+    // A search-only result may have been edited or deleted elsewhere: search again
+    const loaded = new Set(bookmarks.map((b) => b.id));
+    if (query.trim() && meaning.items.some((b) => !loaded.has(b.id))) setSearchVersion((v) => v + 1);
+  }
+  const [prevMeaning, setPrevMeaning] = useState(meaning);
+  if (prevMeaning !== meaning) {
+    setPrevMeaning(meaning);
+    // Records the page already loaded were reconciled above, from the same or newer data
+    const loaded = new Set(bookmarks.map((b) => b.id));
+    reconcileWith(meaning.items.filter((b) => !loaded.has(b.id)));
+  }
+
+  // The answer for the query on screen, or null while it is still loading
+  const activeMeaning = query.trim() && meaning.key === searchKey ? meaning : null;
+  const meaningRank = useMemo(
+    () => new Map((activeMeaning?.items ?? []).map((b, i) => [b.id, i])),
+    [activeMeaning],
+  );
+
+  // Older matches come from the search, not the newest 100 the page loaded
+  const searchable = useMemo(() => {
+    if (!activeMeaning) return localBookmarks;
+    const known = new Set(localBookmarks.map((b) => b.id));
+    const extra = activeMeaning.items.filter((b) => !known.has(b.id) && !deletedIds.has(b.id));
+    return [...localBookmarks, ...extra];
+  }, [localBookmarks, activeMeaning, deletedIds]);
+
   // Filtered + sorted list — uses membershipOverrides for collection filtering
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
 
-    let list = localBookmarks.filter((b) => {
+    let list = searchable.filter((b) => {
       const ids = membershipOverrides.get(b.id) ?? b.collectionIds;
       const matchesCollection = activeCollection
         ? ids.includes(activeCollection)
@@ -213,12 +282,23 @@ export default function DashboardClient({
       const matchesQuery = q
         ? (b.title ?? "").toLowerCase().includes(q) ||
           b.url.toLowerCase().includes(q) ||
-          (b.description ?? "").toLowerCase().includes(q)
+          (b.description ?? "").toLowerCase().includes(q) ||
+          meaningRank.has(b.id)
         : true;
       return matchesCollection && matchesTag && matchesQuery;
     });
 
-    if (sort === "newest")
+    // While searching: text matches first, then the nearest meaning matches. The date sort is not used.
+    if (q) {
+      const rank = (b: BookmarkItem) => {
+        const isText =
+          (b.title ?? "").toLowerCase().includes(q) ||
+          b.url.toLowerCase().includes(q) ||
+          (b.description ?? "").toLowerCase().includes(q);
+        return isText ? -1 : (meaningRank.get(b.id) ?? Number.MAX_SAFE_INTEGER);
+      };
+      list = [...list].sort((a, b) => rank(a) - rank(b));
+    } else if (sort === "newest")
       list = [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     else if (sort === "oldest")
       list = [...list].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -228,7 +308,7 @@ export default function DashboardClient({
       );
 
     return list;
-  }, [localBookmarks, membershipOverrides, tagOverrides, activeCollection, activeTag, sort, query]);
+  }, [searchable, meaningRank, membershipOverrides, tagOverrides, activeCollection, activeTag, sort, query]);
 
   // Collection CRUD
   async function handleCreateCollection() {
@@ -280,7 +360,7 @@ export default function DashboardClient({
 
   // Bookmark ↔ collection membership (optimistic)
   function getMembership(bookmarkId: string): string[] {
-    const b = bookmarks.find((bk) => bk.id === bookmarkId);
+    const b = searchable.find((bk) => bk.id === bookmarkId);
     return membershipOverrides.get(bookmarkId) ?? b?.collectionIds ?? [];
   }
 
@@ -431,7 +511,286 @@ export default function DashboardClient({
     // On phones the save box comes first, then filters, then search and saves
     <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
       {topSlot && <div className="min-w-0 lg:col-start-2 lg:row-start-1">{topSlot}</div>}
-      <aside className="order-last flex flex-col gap-8 lg:order-none lg:sticky lg:top-20 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-6 lg:pr-1">
+      <div className="flex min-w-0 flex-col gap-5 lg:col-start-2 lg:row-start-2">
+      {/* Active collection banner */}
+      {activeCollection && activeCollectionName && (
+        <div className="flex items-center justify-between rounded-[8px] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2">
+          <span className="flex items-center gap-2 text-xs font-medium text-[var(--accent)]">
+            <svg aria-hidden="true"
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+            </svg>
+            {activeCollectionName}
+            <span className="font-normal opacity-70">
+              {filtered.length} bookmark{filtered.length !== 1 ? "s" : ""}
+            </span>
+          </span>
+          <button
+            onClick={() => setActiveCollection(null)}
+            className="text-xs text-[var(--accent)] opacity-70 hover:opacity-100 transition-opacity"
+            aria-label="Clear collection filter"
+          >
+            <span className="inline-flex items-center gap-1">Clear <X size={12} strokeWidth={2} aria-hidden /></span>
+          </button>
+        </div>
+      )}
+
+      {/* Sort + view controls — only when there are bookmarks */}
+      {/* Control bar: search, sort, layout and surprise */}
+      <div className="flex flex-wrap items-center gap-2">
+        {/* Search */}
+        <div className="relative min-w-[12rem] flex-1">
+          <svg aria-hidden="true"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--accent)] pointer-events-none"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search bookmarks…"
+            aria-label="Search bookmarks"
+            className="w-full h-11 rounded-[6px] border border-[var(--border-2)] bg-[var(--surface)] pl-9 pr-16 text-sm text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)] transition-colors duration-100"
+          />
+          {query && (
+            <button
+              onClick={() => setQuery("")}
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-2 -mr-2 text-xs text-[var(--text-dim)] hover:text-[var(--text)] transition-colors"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        {localBookmarks.length > 0 && (
+          <>
+            {/* Sort and view: two segmented controls with the same height and style */}
+            <div role="radiogroup" aria-label="Sort bookmarks" className="segmented segmented-lg" onKeyDown={radioArrowKeys}>
+              {SORT_OPTIONS.map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={sort === value}
+                  tabIndex={sort === value ? 0 : -1}
+                  onClick={() => setSort(value)}
+                  // Search results are ordered by match, so the date and title sorts don't apply
+                  disabled={query.trim() !== ""}
+                  title={query.trim() ? "Search results are sorted by best match" : undefined}
+                  className="segmented-item px-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div role="radiogroup" aria-label="Layout" className="segmented segmented-lg" onKeyDown={radioArrowKeys}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={view === "list"}
+                tabIndex={view === "list" ? 0 : -1}
+                aria-label="List view"
+                onClick={() => setView("list")}
+                className="segmented-item w-8"
+              >
+                <List size={14} aria-hidden />
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={view === "grid"}
+                tabIndex={view === "grid" ? 0 : -1}
+                aria-label="Grid view"
+                onClick={() => setView("grid")}
+                className="segmented-item w-8"
+              >
+                <LayoutGrid size={14} aria-hidden />
+              </button>
+            </div>
+            <button
+                onClick={handleSurpriseMe}
+                disabled={surpriseLoading}
+                className="h-11 rounded-full px-4 text-sm border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-40 transition-colors duration-100 inline-flex items-center gap-1.5"
+              >
+                {surpriseLoading ? "…" : (
+                  <>
+                    <DiceIcon width={12} height={12} aria-hidden="true" />
+                    Random discovery
+                  </>
+                )}
+              </button>
+          </>
+        )}
+      </div>
+      {localBookmarks.length > 0 && (query || activeTag || activeCollection) && (
+        <p className="text-xs text-[var(--text-dim)]">
+          {filtered.length} result{filtered.length !== 1 ? "s" : ""}
+          {activeCollectionName && (
+            <>
+              {" "}
+              in{" "}
+              <span className="text-[var(--accent)]">
+                {activeCollectionName}
+              </span>
+            </>
+          )}
+          {activeTag && (
+            <>
+              {" "}
+              tagged <span className="text-[var(--accent)]">#{activeTag}</span>
+            </>
+          )}
+        </p>
+      )}
+
+      {/* No bookmarks at all */}
+      {localBookmarks.length === 0 && (
+        <div
+          className="flex flex-col items-center justify-center gap-4 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-center"
+          style={{ padding: "48px 32px" }}
+        >
+          <div>
+            <h2 className="font-serif text-2xl font-medium text-[var(--text)] mb-1.5">
+              Nothing saved yet
+            </h2>
+            <p className="text-sm text-[var(--text-muted)]">
+              Paste a link above to save your first one. It gets tagged in a few seconds.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {activeMeaning && !activeMeaning.available && (
+        <p className="text-xs text-[var(--text-muted)]">
+          Search by meaning is unavailable right now. Showing text matches only.
+        </p>
+      )}
+
+      {/* Empty filter state */}
+      {localBookmarks.length > 0 && filtered.length === 0 && (activeTag || query || activeCollection) && (
+        <div className="flex flex-col items-center justify-center gap-3 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-center py-12">
+          <p className="text-sm text-[var(--text-muted)]">
+            No bookmarks found
+            {query && (
+              <>
+                {" "}
+                for{" "}
+                <span className="text-[var(--accent)]">
+                  &ldquo;{query}&rdquo;
+                </span>
+              </>
+            )}
+            {activeTag && (
+              <>
+                {" "}
+                tagged{" "}
+                <span className="text-[var(--accent)]">#{activeTag}</span>
+              </>
+            )}
+            {activeCollectionName && (
+              <>
+                {" "}
+                in{" "}
+                <span className="text-[var(--accent)]">
+                  {activeCollectionName}
+                </span>
+              </>
+            )}
+          </p>
+          <button
+            onClick={() => {
+              setActiveTag(null);
+              setQuery("");
+              setActiveCollection(null);
+            }}
+            className="text-xs text-[var(--accent)] hover:underline"
+          >
+            Clear filters
+          </button>
+        </div>
+      )}
+
+      {/* Bookmark list / grid */}
+      {filtered.length > 0 &&
+        (view === "grid" ? (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+            {filtered.map((bookmark, i) => (
+              <div
+                key={bookmark.id}
+                className="animate-fade-up"
+                style={{ animationDelay: `${Math.min(i * 30, 300)}ms` }}
+              >
+                <BookmarkCard
+                  bookmark={{
+                    ...bookmark,
+                    tags: tagOverrides.get(bookmark.id) ?? bookmark.tags,
+                    collectionIds:
+                      membershipOverrides.get(bookmark.id) ?? bookmark.collectionIds,
+                  }}
+                  view="grid"
+                  priority={i === 0}
+                  collections={collections}
+                  onAddToCollection={addToCollection}
+                  onRemoveFromCollection={removeFromCollection}
+                  onDelete={handleDeleteBookmark}
+                  onDeleteFailed={handleDeleteFailed}
+                  onTagsChange={handleTagsChange}
+                  onTempTagSettled={handleTempTagSettled}
+                />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {filtered.map((bookmark, i) => (
+              <div
+                key={bookmark.id}
+                className="animate-fade-up"
+                style={{ animationDelay: `${Math.min(i * 30, 300)}ms` }}
+              >
+                <BookmarkCard
+                  bookmark={{
+                    ...bookmark,
+                    tags: tagOverrides.get(bookmark.id) ?? bookmark.tags,
+                    collectionIds:
+                      membershipOverrides.get(bookmark.id) ?? bookmark.collectionIds,
+                  }}
+                  view="list"
+                  priority={i === 0}
+                  collections={collections}
+                  onAddToCollection={addToCollection}
+                  onRemoveFromCollection={removeFromCollection}
+                  onDelete={handleDeleteBookmark}
+                  onDeleteFailed={handleDeleteFailed}
+                  onTagsChange={handleTagsChange}
+                  onTempTagSettled={handleTempTagSettled}
+                />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      <aside className="flex flex-col gap-8 lg:sticky lg:top-20 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-6 lg:pr-1">
         <p className="text-xs text-[var(--text-dim)]">
           {localBookmarks.length} bookmark{localBookmarks.length !== 1 ? "s" : ""},{" "}
           {totalTags} tag{totalTags !== 1 ? "s" : ""},{" "}
@@ -586,276 +945,6 @@ export default function DashboardClient({
       )}
 
       </aside>
-
-      <div className="flex min-w-0 flex-col gap-5 lg:col-start-2 lg:row-start-2">
-      {/* Active collection banner */}
-      {activeCollection && activeCollectionName && (
-        <div className="flex items-center justify-between rounded-[8px] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2">
-          <span className="flex items-center gap-2 text-xs font-medium text-[var(--accent)]">
-            <svg aria-hidden="true"
-              width="12"
-              height="12"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-            </svg>
-            {activeCollectionName}
-            <span className="font-normal opacity-70">
-              {filtered.length} bookmark{filtered.length !== 1 ? "s" : ""}
-            </span>
-          </span>
-          <button
-            onClick={() => setActiveCollection(null)}
-            className="text-xs text-[var(--accent)] opacity-70 hover:opacity-100 transition-opacity"
-            aria-label="Clear collection filter"
-          >
-            <span className="inline-flex items-center gap-1">Clear <X size={12} strokeWidth={2} aria-hidden /></span>
-          </button>
-        </div>
-      )}
-
-      {/* Sort + view controls — only when there are bookmarks */}
-      {/* Control bar: search, sort, layout and surprise */}
-      <div className="flex flex-wrap items-center gap-2">
-        {/* Search */}
-        <div className="relative min-w-[12rem] flex-1">
-          <svg aria-hidden="true"
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--accent)] pointer-events-none"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search bookmarks…"
-            aria-label="Search bookmarks"
-            className="w-full h-11 rounded-[6px] border border-[var(--border-2)] bg-[var(--surface)] pl-9 pr-16 text-sm text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)] transition-colors duration-100"
-          />
-          {query && (
-            <button
-              onClick={() => setQuery("")}
-              aria-label="Clear search"
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-2 -mr-2 text-xs text-[var(--text-dim)] hover:text-[var(--text)] transition-colors"
-            >
-              Clear
-            </button>
-          )}
-        </div>
-        {localBookmarks.length > 0 && (
-          <>
-            {/* Sort and view: two segmented controls with the same height and style */}
-            <div role="radiogroup" aria-label="Sort bookmarks" className="segmented segmented-lg" onKeyDown={radioArrowKeys}>
-              {SORT_OPTIONS.map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={sort === value}
-                  tabIndex={sort === value ? 0 : -1}
-                  onClick={() => setSort(value)}
-                  className="segmented-item px-2.5 text-xs"
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            <div role="radiogroup" aria-label="Layout" className="segmented segmented-lg" onKeyDown={radioArrowKeys}>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={view === "list"}
-                tabIndex={view === "list" ? 0 : -1}
-                aria-label="List view"
-                onClick={() => setView("list")}
-                className="segmented-item w-8"
-              >
-                <List size={14} aria-hidden />
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={view === "grid"}
-                tabIndex={view === "grid" ? 0 : -1}
-                aria-label="Grid view"
-                onClick={() => setView("grid")}
-                className="segmented-item w-8"
-              >
-                <LayoutGrid size={14} aria-hidden />
-              </button>
-            </div>
-            <button
-                onClick={handleSurpriseMe}
-                disabled={surpriseLoading}
-                className="h-11 rounded-full px-4 text-sm border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-40 transition-colors duration-100 inline-flex items-center gap-1.5"
-              >
-                {surpriseLoading ? "…" : (
-                  <>
-                    <DiceIcon width={12} height={12} aria-hidden="true" />
-                    Random discovery
-                  </>
-                )}
-              </button>
-          </>
-        )}
-      </div>
-      {localBookmarks.length > 0 && (query || activeTag || activeCollection) && (
-        <p className="text-xs text-[var(--text-dim)]">
-          {filtered.length} result{filtered.length !== 1 ? "s" : ""}
-          {activeCollectionName && (
-            <>
-              {" "}
-              in{" "}
-              <span className="text-[var(--accent)]">
-                {activeCollectionName}
-              </span>
-            </>
-          )}
-          {activeTag && (
-            <>
-              {" "}
-              tagged <span className="text-[var(--accent)]">#{activeTag}</span>
-            </>
-          )}
-        </p>
-      )}
-
-      {/* No bookmarks at all */}
-      {localBookmarks.length === 0 && (
-        <div
-          className="flex flex-col items-center justify-center gap-4 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-center"
-          style={{ padding: "48px 32px" }}
-        >
-          <div>
-            <h2 className="font-serif text-2xl font-medium text-[var(--text)] mb-1.5">
-              Nothing saved yet
-            </h2>
-            <p className="text-sm text-[var(--text-muted)]">
-              Paste a link above to save your first one. It gets tagged in a few seconds.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Empty filter state */}
-      {localBookmarks.length > 0 && filtered.length === 0 && (activeTag || query || activeCollection) && (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-center py-12">
-          <p className="text-sm text-[var(--text-muted)]">
-            No bookmarks found
-            {query && (
-              <>
-                {" "}
-                for{" "}
-                <span className="text-[var(--accent)]">
-                  &ldquo;{query}&rdquo;
-                </span>
-              </>
-            )}
-            {activeTag && (
-              <>
-                {" "}
-                tagged{" "}
-                <span className="text-[var(--accent)]">#{activeTag}</span>
-              </>
-            )}
-            {activeCollectionName && (
-              <>
-                {" "}
-                in{" "}
-                <span className="text-[var(--accent)]">
-                  {activeCollectionName}
-                </span>
-              </>
-            )}
-          </p>
-          <button
-            onClick={() => {
-              setActiveTag(null);
-              setQuery("");
-              setActiveCollection(null);
-            }}
-            className="text-xs text-[var(--accent)] hover:underline"
-          >
-            Clear filters
-          </button>
-        </div>
-      )}
-
-      {/* Bookmark list / grid */}
-      {filtered.length > 0 &&
-        (view === "grid" ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
-            {filtered.map((bookmark, i) => (
-              <div
-                key={bookmark.id}
-                className="animate-fade-up"
-                style={{ animationDelay: `${Math.min(i * 30, 300)}ms` }}
-              >
-                <BookmarkCard
-                  bookmark={{
-                    ...bookmark,
-                    tags: tagOverrides.get(bookmark.id) ?? bookmark.tags,
-                    collectionIds:
-                      membershipOverrides.get(bookmark.id) ?? bookmark.collectionIds,
-                  }}
-                  view="grid"
-                  priority={i === 0}
-                  collections={collections}
-                  onAddToCollection={addToCollection}
-                  onRemoveFromCollection={removeFromCollection}
-                  onDelete={handleDeleteBookmark}
-                  onDeleteFailed={handleDeleteFailed}
-                  onTagsChange={handleTagsChange}
-                  onTempTagSettled={handleTempTagSettled}
-                />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {filtered.map((bookmark, i) => (
-              <div
-                key={bookmark.id}
-                className="animate-fade-up"
-                style={{ animationDelay: `${Math.min(i * 30, 300)}ms` }}
-              >
-                <BookmarkCard
-                  bookmark={{
-                    ...bookmark,
-                    tags: tagOverrides.get(bookmark.id) ?? bookmark.tags,
-                    collectionIds:
-                      membershipOverrides.get(bookmark.id) ?? bookmark.collectionIds,
-                  }}
-                  view="list"
-                  priority={i === 0}
-                  collections={collections}
-                  onAddToCollection={addToCollection}
-                  onRemoveFromCollection={removeFromCollection}
-                  onDelete={handleDeleteBookmark}
-                  onDeleteFailed={handleDeleteFailed}
-                  onTagsChange={handleTagsChange}
-                  onTempTagSettled={handleTempTagSettled}
-                />
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
 
       {/* Random discovery modal */}
       {(surpriseBookmark || surpriseError || surpriseLoading) && (

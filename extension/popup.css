@@ -288,3 +288,7 @@ button.ghost:hover { background: var(--surface-2); color: var(--text); }
 
 #related-btn { margin-top: 8px; }
 #related-list:not(:empty) { border-top: 1px solid var(--border); margin-bottom: 8px; }
+
+.auto-hint { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+.suggestion-label { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+#suggestion .ghost { flex-shrink: 0; }

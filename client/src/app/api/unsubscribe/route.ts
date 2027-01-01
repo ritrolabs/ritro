@@ -9,7 +9,7 @@ const STYLES = `
   .card { background: #fff; border-radius: 6px; padding: 48px 40px; max-width: 420px; text-align: center; box-shadow: 0 4px 24px #E4E4E7; }
   h1 { font-size: 22px; font-weight: 700; color: #0f0f0f; margin: 0 0 10px; }
   p { font-size: 14px; color: #67676F; line-height: 1.6; margin: 0 0 24px; }
-  button, a { display: inline-block; background: #3E3A9C; color: #0f0f0f; font-weight: 700; font-size: 14px; text-decoration: none; padding: 11px 28px; border-radius: 6px; border: none; cursor: pointer; }
+  button, a { display: inline-block; background: #3E3A9C; color: #FFFFFF; font-weight: 700; font-size: 14px; text-decoration: none; padding: 11px 28px; border-radius: 6px; border: none; cursor: pointer; }
   .brand { font-size: 20px; font-weight: 700; color: #0f0f0f; margin-bottom: 24px; }
   .dot { color: #3E3A9C; }
 `;

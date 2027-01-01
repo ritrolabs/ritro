@@ -94,7 +94,7 @@ function buildDigestHtml(bookmarks: BookmarkWithTags[], email: string): string {
 
           <!-- CTA -->
           <div style="text-align:center;margin-top:32px;">
-            <a href="https://ritro.vercel.app/app" style="display:inline-block;background:#3E3A9C;color:#0f0f0f;font-size:14px;font-weight:700;text-decoration:none;padding:13px 32px;border-radius: 6px;letter-spacing:0.1px;">
+            <a href="https://ritro.vercel.app/app" style="display:inline-block;background:#3E3A9C;color:#FFFFFF;font-size:14px;font-weight:700;text-decoration:none;padding:13px 32px;border-radius: 6px;letter-spacing:0.1px;">
               Open Ritro &rarr;
             </a>
           </div>
@@ -107,7 +107,7 @@ function buildDigestHtml(bookmarks: BookmarkWithTags[], email: string): string {
           </div>
           <p style="font-size:12px;color:#555;margin:0;line-height:1.7;">
             You&#39;re receiving this because you use
-            <a href="https://ritro.vercel.app" style="color:#3E3A9C;text-decoration:none;">Ritro</a>.<br />
+            <a href="https://ritro.vercel.app" style="color:#C4C0F7;text-decoration:none;">Ritro</a>.<br />
             The internet gave it to you once. Ritro gives it back.<br /><br />
             <a href="${unsubscribeUrl}" style="color:#555;text-decoration:underline;font-size:11px;">Unsubscribe</a>
           </p>

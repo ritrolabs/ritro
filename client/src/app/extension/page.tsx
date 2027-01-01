@@ -30,7 +30,7 @@ export default function ExtensionPage() {
   return (
     <ContentPage
       title="Save from the page you're reading."
-      lead="The Ritro extension saves the current tab in one click, or with a keyboard shortcut without opening anything. It only runs when you click it, never on the pages you visit."
+      lead="The Ritro extension saves the current tab in one click, or with a keyboard shortcut without opening anything. It stays quiet until you click it, unless you switch on suggestions for a site."
     >
       <section className="mt-16 grid gap-10 md:grid-cols-12">
         <div className="reveal min-w-0 md:col-span-5">

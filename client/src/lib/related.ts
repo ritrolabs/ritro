@@ -51,10 +51,15 @@ function score(page: Set<string>, item: Candidate): number {
 }
 
 // Best matches first; ties keep the order given (newest first)
-export function rankRelated<T extends Candidate>(page: Set<string>, items: T[], limit = 3): T[] {
+export function rankRelated<T extends Candidate>(
+  page: Set<string>,
+  items: T[],
+  limit = 3,
+  minPoints = 2,
+): T[] {
   return items
     .map((item) => ({ item, points: score(page, item) }))
-    .filter((m) => m.points >= 2)
+    .filter((m) => m.points >= minPoints)
     .sort((a, b) => b.points - a.points)
     .slice(0, limit)
     .map((m) => m.item);
