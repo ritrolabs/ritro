@@ -50,3 +50,10 @@ export const relatedRatelimit = new Ratelimit({
   limiter: Ratelimit.slidingWindow(60, "1 h"),
   prefix: "ritro:related",
 });
+
+// 120 automatic lookups per user per hour, on sites they switched suggestions on for
+export const autoRelatedRatelimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(120, "1 h"),
+  prefix: "ritro:related-auto",
+});

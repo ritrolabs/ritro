@@ -140,6 +140,7 @@ function renderBookmarks(bookmarks) {
       if (!confirm("Delete this bookmark? This can't be undone.")) return;
       try {
         await deleteBookmark(btn.dataset.id);
+        await forgetSave(btn.dataset.id);
         btn.closest(".bookmark-item").remove();
         if (bookmarksList.children.length === 0) {
           bookmarksList.innerHTML =
