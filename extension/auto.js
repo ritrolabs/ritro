@@ -86,6 +86,9 @@ async function restoreBadge(tabId) {
     stored.user_email === user_email &&
     Date.now() - stored.at < FRESH_MS;
   setSuggestionBadge(tabId, current);
+  // Read after setting: undoes a badge restored from a suggestion dismissed meanwhile
+  const dismissed = (await chrome.storage.local.get("dismissed_saves")).dismissed_saves ?? [];
+  if (current && dismissed.includes(stored.save.id)) setSuggestionBadge(tabId, false);
 }
 
 async function clearSuggestions() {

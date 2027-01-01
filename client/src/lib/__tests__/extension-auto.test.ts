@@ -126,4 +126,14 @@ describe("automatic suggestions", () => {
     await restore();
     expect(badge).toHaveBeenLastCalledWith({ text: "", tabId: 1 });
   });
+
+  it("doesn't restore the badge of a save dismissed meanwhile", async () => {
+    const dismissed: string[] = [];
+    const { visit, restore, badge } = load({ dismissed });
+    await visit();
+    // Dismissed after the cached entry was read
+    dismissed.push("s1");
+    await restore();
+    expect(badge).toHaveBeenLastCalledWith({ text: "", tabId: 1 });
+  });
 });
