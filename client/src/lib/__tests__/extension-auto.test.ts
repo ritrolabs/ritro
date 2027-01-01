@@ -127,13 +127,18 @@ describe("automatic suggestions", () => {
     expect(badge).toHaveBeenLastCalledWith({ text: "", tabId: 1 });
   });
 
-  it("doesn't restore the badge of a save dismissed meanwhile", async () => {
+  it.each(["visit", "restore"] as const)("drops a save dismissed after the cache was read (%s)", async (path) => {
     const dismissed: string[] = [];
-    const { visit, restore, badge } = load({ dismissed });
-    await visit();
-    // Dismissed after the cached entry was read
-    dismissed.push("s1");
-    await restore();
-    expect(badge).toHaveBeenLastCalledWith({ text: "", tabId: 1 });
+    const page = load({ dismissed });
+    await page.visit();
+    const get = page.chrome.storage.session.get;
+    page.chrome.storage.session.get = async (key) => {
+      const result = await get(key);
+      dismissed.push("s1");
+      return result;
+    };
+    await page[path]();
+    expect(page.session).toEqual({});
+    expect(page.badge).toHaveBeenLastCalledWith({ text: "", tabId: 1 });
   });
 });

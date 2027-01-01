@@ -8,6 +8,17 @@ function setSuggestionBadge(tabId, on) {
   if (on) chrome.action.setBadgeBackgroundColor({ color: "#3E3A9C", tabId }).catch(() => {});
 }
 
+// Every path that shows a suggestion goes through here. The dismissed list is read after the
+// badge is set, so a dismissal that lands while we were working always wins.
+async function showSuggestionBadge(tabId, on, save) {
+  setSuggestionBadge(tabId, on);
+  if (!on) return;
+  const { dismissed_saves = [] } = await chrome.storage.local.get("dismissed_saves");
+  if (!dismissed_saves.includes(save.id)) return;
+  await chrome.storage.session.remove(suggestionKey(tabId));
+  setSuggestionBadge(tabId, false);
+}
+
 async function suggestFor(tabId, tab) {
   const pattern = sitePattern(tab.url);
   if (!pattern || !(await chrome.permissions.contains({ origins: [pattern] }))) return;
@@ -25,7 +36,7 @@ async function suggestFor(tabId, tab) {
     stored.user_email === user_email &&
     Date.now() - stored.at < FRESH_MS
   )
-    return setSuggestionBadge(tabId, Boolean(stored.save) && stored.save.url !== tab.url);
+    return showSuggestionBadge(tabId, Boolean(stored.save) && stored.save.url !== tab.url, stored.save);
   const request = `${tabId} ${address} ${tab.title}`;
   if (inFlight.has(request)) return;
   inFlight.add(request);
@@ -58,14 +69,7 @@ async function suggestFor(tabId, tab) {
       await chrome.storage.session.remove(key);
       return setSuggestionBadge(tabId, false);
     }
-    setSuggestionBadge(tabId, Boolean(save) && save.url !== now.url);
-    // Read after the cache and badge are written. The popup records a dismissal before it
-    // clears them, so one that cleared too early to undo those writes is visible here.
-    const dismissedNow = (await chrome.storage.local.get("dismissed_saves")).dismissed_saves ?? [];
-    if (save && dismissedNow.includes(save.id)) {
-      await chrome.storage.session.remove(key);
-      setSuggestionBadge(tabId, false);
-    }
+    await showSuggestionBadge(tabId, Boolean(save) && save.url !== now.url, save);
   } finally {
     inFlight.delete(request);
   }
@@ -85,10 +89,7 @@ async function restoreBadge(tabId) {
     stored.save.url !== url &&
     stored.user_email === user_email &&
     Date.now() - stored.at < FRESH_MS;
-  setSuggestionBadge(tabId, current);
-  // Read after setting: undoes a badge restored from a suggestion dismissed meanwhile
-  const dismissed = (await chrome.storage.local.get("dismissed_saves")).dismissed_saves ?? [];
-  if (current && dismissed.includes(stored.save.id)) setSuggestionBadge(tabId, false);
+  await showSuggestionBadge(tabId, current, stored?.save);
 }
 
 async function clearSuggestions() {
