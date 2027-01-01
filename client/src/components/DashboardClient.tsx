@@ -156,18 +156,15 @@ export default function DashboardClient({
     });
   }
 
-  // Reconcile membershipOverrides when fresh bookmarks arrive (React setState-during-render pattern)
-  const [prevBookmarks, setPrevBookmarks] = useState(bookmarks);
-  if (prevBookmarks !== bookmarks) {
-    setPrevBookmarks(bookmarks);
-    setMembershipOverrides((prev) => reconcileMembershipOverrides(prev, bookmarks, pendingMembership));
+  function reconcileWith(records: BookmarkItem[]) {
+    setMembershipOverrides((prev) => reconcileMembershipOverrides(prev, records, pendingMembership));
     // Once the server has every local tag, drop the override so newer AI tags can show
     setTagOverrides((prev) => {
       let changed = false;
       const next = new Map(prev);
       for (const [id, override] of prev) {
-        const canonical = bookmarks.find((b) => b.id === id);
-        if (!canonical || allTagsSaved(override, canonical.tags)) { next.delete(id); changed = true; }
+        const canonical = records.find((b) => b.id === id);
+        if (canonical && allTagsSaved(override, canonical.tags)) { next.delete(id); changed = true; }
       }
       return changed ? next : prev;
     });
@@ -198,11 +195,83 @@ export default function DashboardClient({
       .map(([name]) => name);
   }, [localBookmarks, tagOverrides]);
 
+  // Saves that match the query by meaning. Tagged with the query so a late answer for an old query is ignored.
+  const [meaning, setMeaning] = useState<{ key: string; items: BookmarkItem[]; available: boolean }>({
+    key: "",
+    items: [],
+    available: true,
+  });
+
+  // What was asked: the text plus the active filters, which the server applies before its limits
+  const searchKey = JSON.stringify({ q: query.trim(), collectionId: activeCollection, tag: activeTag });
+  // Bumped to ask again when fresh server data may have changed a search-only result
+  const [searchVersion, setSearchVersion] = useState(0);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) return;
+    const controller = new AbortController();
+    // Wait for typing to pause so each keystroke doesn't cost a Gemini call
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/bookmarks/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: searchKey,
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(`search failed: ${res.status}`);
+        const data: { results: BookmarkItem[]; meaningAvailable: boolean } = await res.json();
+        setMeaning({ key: searchKey, items: data.results, available: data.meaningAvailable });
+      } catch {
+        if (controller.signal.aborted) return;
+        // A failed repeat keeps the results already on screen
+        setMeaning((prev) => (prev.key === searchKey ? prev : { key: searchKey, items: [], available: false }));
+      }
+    }, 400);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, searchKey, searchVersion]);
+
+  // Reconcile overrides when fresh records arrive (React setState-during-render pattern)
+  const [prevBookmarks, setPrevBookmarks] = useState(bookmarks);
+  if (prevBookmarks !== bookmarks) {
+    setPrevBookmarks(bookmarks);
+    reconcileWith(bookmarks);
+    // A search-only result may have been edited or deleted elsewhere: search again
+    const loaded = new Set(bookmarks.map((b) => b.id));
+    if (query.trim() && meaning.items.some((b) => !loaded.has(b.id))) setSearchVersion((v) => v + 1);
+  }
+  const [prevMeaning, setPrevMeaning] = useState(meaning);
+  if (prevMeaning !== meaning) {
+    setPrevMeaning(meaning);
+    // Records the page already loaded were reconciled above, from the same or newer data
+    const loaded = new Set(bookmarks.map((b) => b.id));
+    reconcileWith(meaning.items.filter((b) => !loaded.has(b.id)));
+  }
+
+  // The answer for the query on screen, or null while it is still loading
+  const activeMeaning = query.trim() && meaning.key === searchKey ? meaning : null;
+  const meaningRank = useMemo(
+    () => new Map((activeMeaning?.items ?? []).map((b, i) => [b.id, i])),
+    [activeMeaning],
+  );
+
+  // Older matches come from the search, not the newest 100 the page loaded
+  const searchable = useMemo(() => {
+    if (!activeMeaning) return localBookmarks;
+    const known = new Set(localBookmarks.map((b) => b.id));
+    const extra = activeMeaning.items.filter((b) => !known.has(b.id) && !deletedIds.has(b.id));
+    return [...localBookmarks, ...extra];
+  }, [localBookmarks, activeMeaning, deletedIds]);
+
   // Filtered + sorted list — uses membershipOverrides for collection filtering
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
 
-    let list = localBookmarks.filter((b) => {
+    let list = searchable.filter((b) => {
       const ids = membershipOverrides.get(b.id) ?? b.collectionIds;
       const matchesCollection = activeCollection
         ? ids.includes(activeCollection)
@@ -213,12 +282,23 @@ export default function DashboardClient({
       const matchesQuery = q
         ? (b.title ?? "").toLowerCase().includes(q) ||
           b.url.toLowerCase().includes(q) ||
-          (b.description ?? "").toLowerCase().includes(q)
+          (b.description ?? "").toLowerCase().includes(q) ||
+          meaningRank.has(b.id)
         : true;
       return matchesCollection && matchesTag && matchesQuery;
     });
 
-    if (sort === "newest")
+    // While searching: text matches first, then the nearest meaning matches. The date sort is not used.
+    if (q) {
+      const rank = (b: BookmarkItem) => {
+        const isText =
+          (b.title ?? "").toLowerCase().includes(q) ||
+          b.url.toLowerCase().includes(q) ||
+          (b.description ?? "").toLowerCase().includes(q);
+        return isText ? -1 : (meaningRank.get(b.id) ?? Number.MAX_SAFE_INTEGER);
+      };
+      list = [...list].sort((a, b) => rank(a) - rank(b));
+    } else if (sort === "newest")
       list = [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     else if (sort === "oldest")
       list = [...list].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -228,7 +308,7 @@ export default function DashboardClient({
       );
 
     return list;
-  }, [localBookmarks, membershipOverrides, tagOverrides, activeCollection, activeTag, sort, query]);
+  }, [searchable, meaningRank, membershipOverrides, tagOverrides, activeCollection, activeTag, sort, query]);
 
   // Collection CRUD
   async function handleCreateCollection() {
@@ -280,7 +360,7 @@ export default function DashboardClient({
 
   // Bookmark ↔ collection membership (optimistic)
   function getMembership(bookmarkId: string): string[] {
-    const b = bookmarks.find((bk) => bk.id === bookmarkId);
+    const b = searchable.find((bk) => bk.id === bookmarkId);
     return membershipOverrides.get(bookmarkId) ?? b?.collectionIds ?? [];
   }
 
@@ -669,7 +749,10 @@ export default function DashboardClient({
                 aria-checked={sort === value}
                 tabIndex={sort === value ? 0 : -1}
                 onClick={() => setSort(value)}
-                className="segmented-item px-2.5 text-xs"
+                // Search results are ordered by match, so the date and title sorts don't apply
+                disabled={query.trim() !== ""}
+                title={query.trim() ? "Search results are sorted by best match" : undefined}
+                className="segmented-item px-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {label}
               </button>
@@ -718,6 +801,12 @@ export default function DashboardClient({
             </p>
           </div>
         </div>
+      )}
+
+      {activeMeaning && !activeMeaning.available && (
+        <p className="text-xs text-[var(--text-muted)]">
+          Search by meaning is unavailable right now. Showing text matches only.
+        </p>
       )}
 
       {/* Empty filter state */}

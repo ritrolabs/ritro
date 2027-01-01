@@ -15,9 +15,9 @@ describe("reconcileMembershipOverrides", () => {
     expect(next.get("b1")).toEqual(["optimistic"]);
   });
 
-  it("drops an override for a bookmark that no longer exists", () => {
-    const prev = new Map([["gone", ["c1"]]]);
-    expect(reconcileMembershipOverrides(prev, server, new Map([["gone", 1]])).size).toBe(0);
+  it("keeps an override the server data doesn't cover, such as an older search match", () => {
+    const prev = new Map([["older", ["c1"]]]);
+    expect(reconcileMembershipOverrides(prev, server, new Map()).get("older")).toEqual(["c1"]);
   });
 
   it("returns the same map when nothing changes, so React skips the update", () => {

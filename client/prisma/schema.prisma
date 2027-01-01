@@ -22,6 +22,8 @@ model Bookmark {
   thumbnail     String?
   createdAt     DateTime      @default(now())
   taggingStatus TaggingStatus @default(pending)
+  // Meaning vector for search (768 numbers). Managed in SQL; Prisma only needs to know it exists.
+  embedding     Unsupported("vector(768)")?
 
   userId String
 

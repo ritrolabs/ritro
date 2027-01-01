@@ -98,11 +98,13 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Google Gemini API</strong>: receives the title and description of each page you
-          save, to suggest tags. If you have collections, it also receives their names, to pick one
-          for the new save. Ritro currently uses Gemini&apos;s free tier. Under Google&apos;s
-          terms for that tier, Google may use this text to improve its products, and human
-          reviewers may read it after it has been disconnected from Ritro&apos;s account. Don&apos;t
-          rely on Ritro for pages whose titles, descriptions or collection names you consider sensitive.
+          save, to suggest tags and to make search by meaning work. If you have collections, it also
+          receives their names, to pick one for the new save. It also receives the text you type into
+          the search box, to find matching saves. Ritro currently uses Gemini&apos;s free tier. Under
+          Google&apos;s terms for that tier, Google may use this text to improve its products, and
+          human reviewers may read it after it has been disconnected from Ritro&apos;s account.
+          Don&apos;t rely on Ritro for pages whose titles, descriptions or collection names you
+          consider sensitive, or for search terms you consider sensitive.
         </li>
         <li>
           <strong>Upstash</strong>: rate limiting (counters tied to your account ID) and the queue
