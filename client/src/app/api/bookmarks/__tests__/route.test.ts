@@ -11,7 +11,8 @@ vi.mock("@/lib/prisma", () => ({ prisma: { bookmark: { findFirst, create } } }))
 vi.mock("@/lib/scraper", () => ({ scrapeUrl, titleFromUrl: () => "title" }));
 vi.mock("@/lib/supabase/get-user", () => ({ getUserFromRequest: async () => ({ id: "user-1" }) }));
 vi.mock("@/lib/ratelimit", () => ({ bookmarkRatelimit: {}, checkRatelimit: async () => ({ success: true }) }));
-vi.mock("@/lib/tag-queue", () => ({ queueTagging: async () => undefined }));
+vi.mock("@/lib/tag-queue", () => ({ queueTagging: async () => undefined, appUrl: "https://ritro.vercel.app" }));
+vi.mock("next/server", async (importOriginal) => ({ ...(await importOriginal<typeof import("next/server")>()), after: () => undefined }));
 vi.mock("@/lib/url-validation", () => ({ isPublicHost: async () => true }));
 
 import { POST } from "../route";

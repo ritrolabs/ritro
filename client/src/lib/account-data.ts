@@ -5,5 +5,6 @@ export function deleteAccountData(userId: string) {
   return prisma.$transaction([
     prisma.collection.deleteMany({ where: { userId } }),
     prisma.bookmark.deleteMany({ where: { userId } }),
+    prisma.digestSchedule.deleteMany({ where: { userId } }),
   ]);
 }

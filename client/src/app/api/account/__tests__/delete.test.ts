@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   queueAccountDataDeletion: vi.fn(),
   collectionDeleteMany: vi.fn(() => "collections"),
   bookmarkDeleteMany: vi.fn(() => "bookmarks"),
+  digestScheduleDeleteMany: vi.fn(() => "digest schedule"),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -15,6 +16,7 @@ vi.mock("@/lib/prisma", () => ({
     $transaction: mocks.transaction,
     collection: { deleteMany: mocks.collectionDeleteMany },
     bookmark: { deleteMany: mocks.bookmarkDeleteMany },
+    digestSchedule: { deleteMany: mocks.digestScheduleDeleteMany },
   },
 }));
 vi.mock("@/lib/supabase/get-user", () => ({ getUserFromRequest: async () => ({ id: "u1" }) }));

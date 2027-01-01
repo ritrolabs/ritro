@@ -23,7 +23,7 @@ chrome.commands.onCommand.addListener(async (command) => {
     const res = await apiFetch("/api/bookmarks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: tab.url }),
+      body: JSON.stringify({ url: tab.url, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
     });
     // 409 means this page is already saved, which is the outcome the user wanted
     if (res.ok || res.status === 409) flashBadge(tabId, "✓", "#F59E0B", 2000);

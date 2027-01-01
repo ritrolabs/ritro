@@ -76,7 +76,7 @@ async function saveBookmark(url) {
   const res = await apiFetch("/api/bookmarks", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url }),
+    body: JSON.stringify({ url, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
   });
   // Already saved is the outcome the user wanted
   if (res.status === 409) return null;
