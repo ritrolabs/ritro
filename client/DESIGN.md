@@ -208,7 +208,7 @@ Paper and ink with a single stamp pad violet; every text color passes WCAG AA on
 - **On Stamp** (`on-stamp`): text on filled violet; the raised paper color in light, the base paper in dark.
 
 ### Neutral
-- **Paper** (`paper`): the page ground everywhere, and the background of the Surprise me dialog.
+- **Paper** (`paper`): the page ground everywhere, and the background of the Random discovery dialog.
 - **Raised Paper** (`paper-raised`): slips and containers: bookmark cards, the save form, search field, auth card, settings sections, the return slip, and the closing band of the landing.
 - **Paper Shade** (`paper-shade`): recessed tone for alternating landing bands, thumbnail placeholders, quiet button hovers, skeleton blocks, and auth fields.
 - **Rule** (`rule`): default 1px hairline for card borders, section dividers and list dividers.
@@ -272,7 +272,7 @@ Ritro is flat by default and conveys depth through paper tone and hairlines: rai
 
 ## Shapes
 
-Corners are square-ish and consistent: 6px on every container, input and button (cards, save form, search field, slip, dialog, primary buttons, nav buttons, thumbnails). Full pills are reserved for chips: tags, filter chips, collection chips, the Surprise me trigger, the inline add tag field, and the dashed bookmarklet pill. The date stamp has its own 3px corner and a 1.5px outline in currentColor so it reads as ink, not as a button.
+Corners are square-ish and consistent: 6px on every container, input and button (cards, save form, search field, slip, dialog, primary buttons, nav buttons, thumbnails). Full pills are reserved for chips: tags, filter chips, collection chips, the Random discovery trigger, the inline add tag field, and the dashed bookmarklet pill. The date stamp has its own 3px corner and a 1.5px outline in currentColor so it reads as ink, not as a button.
 
 Lines are hairlines (1px) except ink marks: the stamp outline and the bookmarklet's dashed border are 1.5px. Dashed borders mean "add or drag something here" (add tag field, new collection chip, bookmarklet).
 
@@ -287,7 +287,7 @@ Quiet and confident; filled violet only for the one action that matters.
 - **Hover / Focus:** fill deepens to stamp violet deep over 150ms; focus shows the global 2px violet outline at 2px offset.
 - **Text link (secondary):** ink text, 4px underline offset in the strong rule color that turns violet on hover ("Add the extension", "Back to Ritro").
 - **Quiet:** transparent, muted ink, 32px tall, 12px padding; on hover the paper shade fills in and text goes to ink (header Settings, Log out, theme toggle, landing nav).
-- **Outline pill:** raised paper, hairline, muted ink; hover turns border and text violet (Surprise me, Try another).
+- **Outline pill:** raised paper, hairline, muted ink; hover turns border and text violet (Random discovery, Try another).
 - **Destructive:** error fill with paper text, only inside the delete account section.
 
 ### Chips
@@ -317,8 +317,8 @@ Quiet and confident; filled violet only for the one action that matters.
 
 ### Date Stamp (signature)
 An outlined mono label in violet ink: sentence case, untracked, 1.5px currentColor border, 3px corners, never filled. It is rotated a few degrees so it reads as hand stamped. It marks one event only, a save coming back:
-- **Back 1 Nov 2026** on the landing return slip and the Surprise me demo.
-- **Back 1 Nov** in the Surprise me dialog.
+- **Back 1 Nov 2026** on the landing return slip and the Random discovery demo.
+- **Back 1 Nov** in the Random discovery dialog.
 
 Everything else that looks like a stamp is plain dim mono instead: the Saved date on the slip, version numbers on the changelog. Dates always read day, three letter month, year ("1 Sep 2025", never "Sept"). Never use a stamp as a decorative label above a heading.
 
@@ -327,7 +327,7 @@ When the stamp marks the return happening now, it animates in: from 135% scale a
 ### Bookmarklet Pill
 A draggable violet text pill with a 1.5px dashed violet border and full radius, grab cursor, stamp wash on hover. It is the one place a dashed accent border appears.
 
-### Dialog (Surprise me)
+### Dialog (Random discovery)
 A paper colored panel, 32rem wide, 6px corners and hairline border, over a dimmed scrim, headed by a serif "Rediscovered" title with the animated Back stamp beside it, holding a full bookmark card and an outline "Try another" button.
 
 ## Do's and Don'ts

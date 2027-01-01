@@ -71,7 +71,7 @@ export default function FaqPage() {
                 +
               </span>
             </summary>
-            <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-[var(--text-muted)]">{answer}</p>
+            <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-[var(--text-muted)]">{answer}</p>
           </details>
         ))}
       </div>

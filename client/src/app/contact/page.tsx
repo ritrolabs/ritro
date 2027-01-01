@@ -22,7 +22,7 @@ export default function ContactPage() {
         <CopyButton text={EMAIL} />
       </div>
 
-      <ul className="reveal mt-12 max-w-2xl space-y-4 text-[16px] leading-relaxed text-[var(--text-muted)]">
+      <ul className="reveal mt-12 max-w-2xl space-y-4 text-[15px] leading-relaxed text-[var(--text-muted)]">
         <li>
           <strong className="font-medium text-[var(--text)]">Bugs and feature ideas</strong> are easiest to track as{" "}
           <a href={`${GITHUB_URL}/issues`} className="text-[var(--accent)] underline underline-offset-2">

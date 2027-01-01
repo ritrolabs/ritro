@@ -34,7 +34,7 @@ const TREE: Entry[] = [
     path: "client/src/components",
     summary: "The interface: cards, search, collections, settings.",
     items: [
-      ["DashboardClient.tsx", "Search, filters, collections, Surprise me"],
+      ["DashboardClient.tsx", "Search, filters, collections, Random discovery"],
       ["BookmarkCard.tsx", "One save, its tags and its date stamp"],
       ["AccountSettings.tsx", "Export and delete"],
     ],
@@ -67,7 +67,7 @@ export default function RepoTree() {
     // Dark on purpose, like a code window: it stays dark on the white site
     <div className="on-dark grid overflow-hidden rounded-[8px] bg-[#0A0A0A] text-[#FAFAFA] md:grid-cols-5">
       <div className="p-5 md:col-span-2 md:border-r md:border-[#2A2A2A] md:p-6">
-        <p className="font-data text-[13px] text-[#8A8A93]">ritro/</p>
+        <p className="font-data text-xs text-[#8A8A93]">ritro/</p>
         <ul className="mt-4 space-y-1" aria-label="Repository folders">
           {TREE.map((e, i) => {
             const active = i === open;
@@ -96,7 +96,7 @@ export default function RepoTree() {
         <div key={entry.path} className="animate-fade-up p-6 md:p-10">
           <div className="flex flex-wrap items-center gap-3">
             <span className="rounded-[6px] border border-[#3A3A42] px-3 py-0.5 font-sans text-[12px] font-medium text-[#FAFAFA]">AGPL-3.0</span>
-            <span className="font-data text-[13px] text-[#8A8A93]">{entry.path}/</span>
+            <span className="font-data text-xs text-[#8A8A93]">{entry.path}/</span>
           </div>
           <p className="mt-6 font-sans text-[26px] font-semibold leading-[1.2] tracking-[-0.02em] text-[#FAFAFA] md:text-[30px]">
             {entry.summary}

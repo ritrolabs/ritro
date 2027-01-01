@@ -84,7 +84,7 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
               {steps.map((step) => (
                 <li key={step.title} className="reveal">
                   <h3 className="font-serif text-2xl font-semibold text-[var(--text)]">{step.title}</h3>
-                  <p className="mt-3 text-[16px] leading-relaxed text-[var(--text-muted)]">{step.body}</p>
+                  <p className="mt-3 text-[15px] leading-relaxed text-[var(--text-muted)]">{step.body}</p>
                 </li>
               ))}
             </ol>
@@ -167,7 +167,7 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
             <h2 className="font-serif text-[clamp(2.5rem,5vw,3.75rem)] font-semibold leading-[1.08] tracking-[-0.025em] text-[var(--text)] md:col-span-5">
               Your archive stays yours.
             </h2>
-            <ul className="reveal space-y-6 text-[16px] leading-relaxed text-[var(--text-muted)] md:col-span-7">
+            <ul className="reveal space-y-6 text-[15px] leading-relaxed text-[var(--text-muted)] md:col-span-7">
               <li>
                 <strong className="font-medium text-[var(--text)]">Open source.</strong> Every line of Ritro is
                 public on{" "}

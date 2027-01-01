@@ -89,7 +89,7 @@ export default function OpenSourcePage() {
           ))}
         </dl>
         <div className="flex items-center gap-2 rounded-[6px] border border-[var(--border-2)] bg-[var(--surface)] py-1.5 pl-4 pr-1.5">
-          <a href={GITHUB_URL} className="font-data text-[13px] text-[var(--text)] hover:text-[var(--accent)]">
+          <a href={GITHUB_URL} className="font-data text-xs text-[var(--text)] hover:text-[var(--accent)]">
             github.com/ritrolabs/ritro
           </a>
           <CopyButton text={GITHUB_URL} />
@@ -136,7 +136,7 @@ export default function OpenSourcePage() {
                 <span className="font-data text-xs text-white/50">Terminal</span>
                 <CopyButton text={RUN_IT} />
               </div>
-              <pre className="overflow-x-auto p-5 font-data text-[13px] leading-7 text-[var(--code-text)]">{RUN_IT}</pre>
+              <pre className="overflow-x-auto p-5 font-data text-xs leading-7 text-[var(--code-text)]">{RUN_IT}</pre>
             </div>
           </div>
           <div className="reveal flex min-w-0 flex-col rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-6 md:col-span-5">
@@ -180,7 +180,7 @@ export default function OpenSourcePage() {
             Help make it better.
           </h2>
         </div>
-        <ol className="reveal space-y-4 text-[16px] leading-relaxed text-[var(--text-muted)] md:col-span-7">
+        <ol className="reveal space-y-4 text-[15px] leading-relaxed text-[var(--text-muted)] md:col-span-7">
           <li>
             <strong className="font-medium text-[var(--text)]">Found a bug?</strong>{" "}
             <a href={`${GITHUB_URL}/issues/new?template=bug_report.md`} className="text-[var(--accent)] underline underline-offset-2">

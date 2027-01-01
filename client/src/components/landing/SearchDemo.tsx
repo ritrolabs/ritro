@@ -81,7 +81,7 @@ export default function SearchDemo() {
               <p className="font-data text-[11px] text-[var(--text-dim)]">{r.site}</p>
               <p className="mt-0.5 truncate text-[15px] text-[var(--text)]">{highlight(r.title, query)}</p>
               {inDescriptionOnly(r, query) && (
-                <p className="mt-0.5 text-[13px] text-[var(--text-muted)]">{highlight(r.description, query)}</p>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">{highlight(r.description, query)}</p>
               )}
             </div>
             <div className="flex flex-wrap gap-1.5">
