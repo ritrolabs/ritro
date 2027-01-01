@@ -99,4 +99,31 @@ describe("automatic suggestions", () => {
     await visit();
     expect(session).toEqual({});
   });
+
+  it("clears the badge for a save dismissed just before the badge is set", async () => {
+    const dismissed: string[] = [];
+    const { visit, session, badge } = load({ dismissed });
+    // The popup dismisses and clears the badge before the worker's "1" arrives
+    badge.mockImplementation(async (...args: unknown[]) => {
+      if ((args[0] as { text: string }).text === "1") dismissed.push("s1");
+    });
+    await visit();
+    expect(session).toEqual({});
+    expect(badge).toHaveBeenLastCalledWith({ text: "", tabId: 1 });
+  });
+
+  it("keeps the current page as a candidate for another query string", async () => {
+    const { visit, restore, tab, badge } = load({
+      saves: [{ id: "s2", url: "https://docs.example.com/joins?v=1", title: "Self" }],
+    });
+    tab.url = "https://docs.example.com/joins?v=1";
+    await visit();
+    expect(badge).toHaveBeenLastCalledWith({ text: "", tabId: 1 });
+    tab.url = "https://docs.example.com/joins?v=2";
+    await visit();
+    expect(badge).toHaveBeenLastCalledWith({ text: "1", tabId: 1 });
+    tab.title = "Other title";
+    await restore();
+    expect(badge).toHaveBeenLastCalledWith({ text: "", tabId: 1 });
+  });
 });

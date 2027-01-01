@@ -48,7 +48,9 @@ async function suggestFor(tabId, tab) {
     if (!(await chrome.permissions.contains({ origins: [pattern] }))) return;
     // Read again: a save may have been marked not useful while the server was answering
     const latest = (await chrome.storage.local.get("dismissed_saves")).dismissed_saves ?? [];
-    const save = saves.find((s) => s.url !== now.url && !latest.includes(s.id)) ?? null;
+    // Keep a save even if it is this exact page: it applies again once the query string changes
+    const candidates = saves.filter((s) => !latest.includes(s.id));
+    const save = candidates.find((s) => s.url !== now.url) ?? candidates[0] ?? null;
     const entry = { address, title: tab.title, user_email, save, at: Date.now() };
     await chrome.storage.session.set({ [key]: entry });
     // Logout can finish its cleanup while the lines above are waiting
@@ -56,14 +58,14 @@ async function suggestFor(tabId, tab) {
       await chrome.storage.session.remove(key);
       return setSuggestionBadge(tabId, false);
     }
-    // The popup records a dismissal before clearing caches, so one that cleared too early
-    // to see this entry is visible here
+    setSuggestionBadge(tabId, Boolean(save) && save.url !== now.url);
+    // Read after the cache and badge are written. The popup records a dismissal before it
+    // clears them, so one that cleared too early to undo those writes is visible here.
     const dismissedNow = (await chrome.storage.local.get("dismissed_saves")).dismissed_saves ?? [];
     if (save && dismissedNow.includes(save.id)) {
       await chrome.storage.session.remove(key);
-      return setSuggestionBadge(tabId, false);
+      setSuggestionBadge(tabId, false);
     }
-    setSuggestionBadge(tabId, Boolean(save));
   } finally {
     inFlight.delete(request);
   }
@@ -73,11 +75,17 @@ async function suggestFor(tabId, tab) {
 async function restoreBadge(tabId) {
   const key = suggestionKey(tabId);
   const stored = (await chrome.storage.session.get(key))[key];
-  const { url } = await chrome.tabs.get(tabId);
+  const { url, title } = await chrome.tabs.get(tabId);
   const { user_email } = await getSession();
+  // The same checks the popup makes before it shows the suggestion
   const current =
-    Boolean(url && stored?.save) && stored.address === pageAddress(url) && stored.save.url !== url;
-  setSuggestionBadge(tabId, current && stored.user_email === user_email);
+    Boolean(url && stored?.save) &&
+    stored.address === pageAddress(url) &&
+    stored.title === title &&
+    stored.save.url !== url &&
+    stored.user_email === user_email &&
+    Date.now() - stored.at < FRESH_MS;
+  setSuggestionBadge(tabId, current);
 }
 
 async function clearSuggestions() {
