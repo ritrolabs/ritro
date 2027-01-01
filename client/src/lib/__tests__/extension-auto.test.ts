@@ -20,6 +20,7 @@ function load({ allowed = true, saves = [{ id: "s1", url: "https://saved.com", t
       session: {
         get: async (key: string) => ({ [key]: session[key] }),
         set: async (values: object) => void Object.assign(session, values),
+        remove: async (key: string) => void delete session[key],
       },
     },
   };
@@ -35,7 +36,7 @@ function load({ allowed = true, saves = [{ id: "s1", url: "https://saved.com", t
   runInContext(source("sites.js") + source("auto.js"), context);
   const visit = () => context.suggestFor(1, tab) as Promise<void>;
   const restore = () => context.restoreBadge(1) as Promise<void>;
-  return { visit, restore, tab, apiFetch, session, badge: chrome.action.setBadgeText };
+  return { visit, restore, tab, chrome, apiFetch, session, badge: chrome.action.setBadgeText };
 }
 
 describe("automatic suggestions", () => {
@@ -76,5 +77,26 @@ describe("automatic suggestions", () => {
     saved.tab.url = "https://docs.example.com/joins?v=3";
     await saved.restore();
     expect(saved.badge).toHaveBeenLastCalledWith({ text: "", tabId: 1 });
+  });
+
+  it("drops a save dismissed while it was being cached", async () => {
+    const dismissed: string[] = [];
+    const { visit, chrome, session, badge } = load({ dismissed });
+    const set = chrome.storage.session.set;
+    // The popup dismisses and finishes clearing just before this write lands
+    chrome.storage.session.set = async (values) => {
+      dismissed.push("s1");
+      await set(values);
+    };
+    await visit();
+    expect(session).toEqual({});
+    expect(badge).toHaveBeenLastCalledWith({ text: "", tabId: 1 });
+  });
+
+  it("ignores an answer for a title the page no longer has", async () => {
+    const { visit, tab, chrome, session } = load();
+    chrome.tabs.get = async () => ({ ...tab, title: "Newer title" });
+    await visit();
+    expect(session).toEqual({});
   });
 });

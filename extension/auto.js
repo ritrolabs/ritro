@@ -43,7 +43,8 @@ async function suggestFor(tabId, tab) {
 
     // The tab, the account or the permission may have changed while this was in flight
     const now = await chrome.tabs.get(tabId);
-    if (!now.url || pageAddress(now.url) !== address || (await getSession()).user_email !== user_email) return;
+    if (!now.url || pageAddress(now.url) !== address || now.title !== tab.title) return;
+    if ((await getSession()).user_email !== user_email) return;
     if (!(await chrome.permissions.contains({ origins: [pattern] }))) return;
     // Read again: a save may have been marked not useful while the server was answering
     const latest = (await chrome.storage.local.get("dismissed_saves")).dismissed_saves ?? [];
@@ -52,6 +53,13 @@ async function suggestFor(tabId, tab) {
     await chrome.storage.session.set({ [key]: entry });
     // Logout can finish its cleanup while the lines above are waiting
     if ((await getSession()).user_email !== user_email) {
+      await chrome.storage.session.remove(key);
+      return setSuggestionBadge(tabId, false);
+    }
+    // The popup records a dismissal before clearing caches, so one that cleared too early
+    // to see this entry is visible here
+    const dismissedNow = (await chrome.storage.local.get("dismissed_saves")).dismissed_saves ?? [];
+    if (save && dismissedNow.includes(save.id)) {
       await chrome.storage.session.remove(key);
       return setSuggestionBadge(tabId, false);
     }
