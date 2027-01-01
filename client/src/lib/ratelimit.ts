@@ -43,3 +43,24 @@ export const collectionRatelimit = new Ratelimit({
   limiter: Ratelimit.slidingWindow(60, "1 h"),
   prefix: "ritro:collection",
 });
+
+// 60 searches per user per hour (each meaning search also calls Gemini)
+export const searchRatelimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(60, "1 h"),
+  prefix: "ritro:search",
+});
+
+// 60 "related to this page" lookups per user per hour
+export const relatedRatelimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(60, "1 h"),
+  prefix: "ritro:related",
+});
+
+// 120 automatic lookups per user per hour, on sites they switched suggestions on for
+export const autoRelatedRatelimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(120, "1 h"),
+  prefix: "ritro:related-auto",
+});

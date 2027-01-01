@@ -2,7 +2,12 @@ import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import BookmarkletSaver from "./BookmarkletSaver";
 
-export const metadata = { title: "Save to Ritro" };
+export const metadata = {
+  title: "Save to Ritro",
+  description: "Saving this page to your Ritro archive.",
+  // The address holds the link being saved; don't pass it on as the referrer (GA records referrers)
+  referrer: "no-referrer",
+};
 
 function Logo() {
   return (
@@ -27,14 +32,14 @@ export default async function BookmarkletPage({
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center">
+      <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center" data-clarity-mask="true">
         <div className="flex flex-col items-center text-center px-6">
           <Logo />
           <p className="text-sm font-medium text-[var(--text)] mb-1">Not logged in</p>
           <p className="text-xs text-[var(--text-muted)] mb-4">Log in to Ritro first, then click the bookmarklet again.</p>
           <a
             href="/auth"
-            className="text-xs px-4 py-2 rounded-md bg-[var(--accent)] text-[var(--accent-text)] hover:opacity-90 transition-opacity"
+            className="text-xs px-4 py-2 rounded-[8px] bg-[var(--accent)] text-[var(--accent-text)] hover:opacity-90 transition-opacity"
           >
             Log in
           </a>
@@ -58,7 +63,7 @@ export default async function BookmarkletPage({
 
   if (!validUrl) {
     return (
-      <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center">
+      <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center" data-clarity-mask="true">
         <div className="flex flex-col items-center text-center px-6">
           <Logo />
           <p className="text-sm font-medium text-[var(--text)] mb-1">Invalid URL</p>
@@ -69,7 +74,7 @@ export default async function BookmarkletPage({
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center">
+    <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center" data-clarity-mask="true">
       <div className="flex flex-col items-center w-full max-w-xs">
         <Logo />
         <p className="text-xs text-[var(--text-dim)] mb-6 truncate max-w-[240px]" title={validUrl}>

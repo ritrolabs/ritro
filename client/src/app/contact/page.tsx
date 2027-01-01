@@ -15,7 +15,7 @@ export default function ContactPage() {
       title="Write to the person who builds Ritro."
       lead="Ritro is made by one person, Minit Jain. Questions, ideas, bug reports and privacy requests all reach me directly."
     >
-      <div className="reveal mt-12 flex w-fit max-w-full flex-wrap items-center gap-3 rounded-2xl border border-[var(--border-2)] bg-[var(--surface)] py-3 pl-6 pr-3 shadow-[var(--shadow-lift)]">
+      <div className="reveal mt-12 flex w-fit max-w-full flex-wrap items-center gap-3 rounded-[8px] border border-[var(--border-2)] bg-[var(--surface)] py-3 pl-6 pr-3 shadow-[var(--shadow-lift)]">
         <a href={`mailto:${EMAIL}`} className="font-serif text-2xl text-[var(--text)] hover:text-[var(--accent)]">
           {EMAIL}
         </a>

@@ -1,6 +1,9 @@
 import Link from "next/link";
 
-export const metadata = { title: "Not found | Ritro" };
+export const metadata = {
+  title: "Not found | Ritro",
+  description: "This page isn't in the archive. The link may be old or mistyped.",
+};
 
 export default function NotFound() {
   return (
@@ -14,7 +17,7 @@ export default function NotFound() {
         </p>
         <Link
           href="/"
-          className="mt-8 inline-flex h-11 items-center rounded-md bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-text)] hover:bg-[var(--accent-hover)]"
+          className="mt-8 inline-flex h-11 items-center rounded-[8px] bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-text)] hover:bg-[var(--accent-hover)]"
         >
           Back to Ritro
         </Link>

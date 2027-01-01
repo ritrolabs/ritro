@@ -19,7 +19,7 @@ const STEPS: [title: string, body: React.ReactNode][] = [
 const FIRST_MINUTE: [when: string, what: React.ReactNode][] = [
   ["On any page", <>
       Click the Ritro icon and press Save this page. Or press{" "}
-      <span className="highlight highlight-soft">Alt+Shift+S (Option+Shift+S on a Mac)</span> and it saves without
+      <kbd className="font-data">Alt+Shift+S (Option+Shift+S on a Mac)</kbd> and it saves without
       opening anything.
     </>],
   ["A few seconds later", "AI tags appear on the save. Open your archive to see them, add your own, or put it in a collection."],
@@ -30,7 +30,7 @@ export default function ExtensionPage() {
   return (
     <ContentPage
       title="Save from the page you're reading."
-      lead="The Ritro extension saves the current tab in one click, or with a keyboard shortcut without opening anything. It only runs when you click it, never on the pages you visit."
+      lead="The Ritro extension saves the current tab in one click, or with a keyboard shortcut without opening anything. It stays quiet until you click it, unless you switch on suggestions for a site."
     >
       <section className="mt-16 grid gap-10 md:grid-cols-12">
         <div className="reveal min-w-0 md:col-span-5">
@@ -41,12 +41,12 @@ export default function ExtensionPage() {
             The Chrome Web Store listing is on its way. Until then, load it straight from the open source
             code. It works in Chrome, Edge, Brave and Arc.
           </p>
-          <div className="mt-6 flex items-center gap-2 rounded-full border border-[var(--border-2)] bg-[var(--surface)] py-1.5 pl-4 pr-1.5 w-fit max-w-full">
+          <div className="mt-6 flex items-center gap-2 rounded-[6px] border border-[var(--border-2)] bg-[var(--surface)] py-1.5 pl-4 pr-1.5 w-fit max-w-full">
             <span className="min-w-0 truncate font-data text-[13px] text-[var(--text)]">git clone {GITHUB_URL}.git</span>
             <CopyButton text={`git clone ${GITHUB_URL}.git`} />
           </div>
         </div>
-        <ol className="reveal space-y-px overflow-hidden rounded-2xl border border-[var(--border)] md:col-span-7">
+        <ol className="reveal space-y-px overflow-hidden rounded-[8px] border border-[var(--border)] md:col-span-7">
           {STEPS.map(([title, body], i) => (
             <li key={title} className="flex gap-5 bg-[var(--surface)] p-6">
               <span className="font-serif text-3xl font-medium leading-none text-[var(--accent)]">{i + 1}</span>
@@ -63,10 +63,10 @@ export default function ExtensionPage() {
         <h2 className="reveal font-serif text-[clamp(1.75rem,3.5vw,2.5rem)] font-medium leading-tight tracking-[-0.02em]">
           Your first minute with it.
         </h2>
-        <dl className="reveal mt-10 grid gap-8 border-t border-[var(--border)] pt-8 md:grid-cols-3">
+        <dl className="reveal mt-10 grid gap-8 pt-2 md:grid-cols-3">
           {FIRST_MINUTE.map(([when, what]) => (
             <div key={when}>
-              <dt className="font-serif text-lg italic text-[var(--accent)]">{when}</dt>
+              <dt className="font-serif text-lg text-[var(--accent)]">{when}</dt>
               <dd className="mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]">{what}</dd>
             </div>
           ))}

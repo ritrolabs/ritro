@@ -92,7 +92,7 @@ export default async function AdminPage() {
   const emailMap = new Map(authUsers.map((u) => [u.id, u.email ?? u.id]));
 
   return (
-    <div className="min-h-screen bg-[var(--bg)]">
+    <div className="min-h-screen bg-[var(--bg)]" data-clarity-mask="true">
       <Header email={user.email ?? ""} />
       <main className="max-w-4xl mx-auto pt-6 pb-16 px-4">
 
@@ -112,7 +112,7 @@ export default async function AdminPage() {
           ].map(({ label, value }) => (
             <div
               key={label}
-              className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-col gap-1"
+              className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-col gap-1"
             >
               <span className="text-xs text-[var(--text-muted)]">{label}</span>
               <span className="text-2xl font-semibold text-[var(--accent)]">{value}</span>
@@ -123,7 +123,7 @@ export default async function AdminPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
 
           {/* Top tags */}
-          <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-5">
+          <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-5">
             <h2 className="text-sm font-semibold text-[var(--text)] mb-4">Top Tags</h2>
             {topTags.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)]">No tags yet.</p>
@@ -133,7 +133,7 @@ export default async function AdminPage() {
                   <li key={tag.name} className="flex items-center justify-between">
                     <span className="flex items-center gap-2">
                       <span className="text-xs text-[var(--text-dim)] w-4">{i + 1}</span>
-                      <span className="text-sm text-[var(--text)] bg-[var(--accent-soft)] text-[var(--accent)] px-2 py-0.5 rounded-full">
+                      <span className="text-sm text-[var(--text)] bg-[var(--accent-soft)] text-[var(--accent)] px-2 py-0.5 rounded-[6px]">
                         {tag.name}
                       </span>
                     </span>
@@ -145,7 +145,7 @@ export default async function AdminPage() {
           </div>
 
           {/* Top users */}
-          <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-5">
+          <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-5">
             <h2 className="text-sm font-semibold text-[var(--text)] mb-4">Most Active Users</h2>
             {topUsers.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)]">No users yet.</p>
@@ -168,12 +168,12 @@ export default async function AdminPage() {
         </div>
 
         {/* Recent bookmarks */}
-        <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-5">
+        <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-5">
           <h2 className="text-sm font-semibold text-[var(--text)] mb-4">Recent Bookmarks</h2>
           {recentBookmarks.length === 0 ? (
             <p className="text-xs text-[var(--text-muted)]">No bookmarks yet.</p>
           ) : (
-            <div className="flex flex-col divide-y divide-[var(--border)]">
+            <div className="flex flex-col gap-3">
               {recentBookmarks.map((b) => {
                 let hostname = b.url;
                 try { hostname = new URL(b.url).hostname.replace(/^www\./, ""); } catch {}
@@ -192,7 +192,7 @@ export default async function AdminPage() {
                       {b.tags.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-1">
                           {b.tags.map((t) => (
-                            <span key={t.id} className="text-xs bg-[var(--accent-soft)] text-[var(--accent)] px-1.5 py-0.5 rounded-full">
+                            <span key={t.id} className="text-xs bg-[var(--accent-soft)] text-[var(--accent)] px-1.5 py-0.5 rounded-[6px]">
                               {t.name}
                             </span>
                           ))}

@@ -20,7 +20,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
         <div className="mt-8 flex items-center justify-center gap-5">
           <button
             onClick={reset}
-            className="inline-flex h-11 items-center rounded-md bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-text)] hover:bg-[var(--accent-hover)]"
+            className="inline-flex h-11 items-center rounded-[8px] bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-text)] hover:bg-[var(--accent-hover)]"
           >
             Try again
           </button>
