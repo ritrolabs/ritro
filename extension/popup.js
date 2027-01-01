@@ -78,6 +78,8 @@ async function saveBookmark(url) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ url, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
   });
+  // Already saved is the outcome the user wanted
+  if (res.status === 409) return null;
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new Error(data.error || "Failed to save");
@@ -138,6 +140,7 @@ function renderBookmarks(bookmarks) {
       if (!confirm("Delete this bookmark? This can't be undone.")) return;
       try {
         await deleteBookmark(btn.dataset.id);
+        await forgetSave(btn.dataset.id);
         btn.closest(".bookmark-item").remove();
         if (bookmarksList.children.length === 0) {
           bookmarksList.innerHTML =

@@ -2,8 +2,10 @@
 
 import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { Check, Plus, X } from "lucide-react";
 import { confirmAction } from "@/lib/confirm";
+import { sameTags } from "@/lib/same-tags";
 
 type Tag = { id: string; name: string };
 type Collection = { id: string; name: string };
@@ -29,6 +31,7 @@ type Props = {
   onDelete?: (bookmarkId: string) => void;
   onDeleteFailed?: (bookmarkId: string, error: string) => void;
   onTagsChange?: (bookmarkId: string, tags: Tag[]) => void;
+  onTempTagSettled?: (bookmarkId: string, tempId: string, saved: Tag | null) => void;
 };
 
 const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
@@ -57,11 +60,21 @@ export default function BookmarkCard({
   onDelete,
   onDeleteFailed,
   onTagsChange,
+  onTempTagSettled,
 }: Props) {
+  const router = useRouter();
   const [localTags, setLocalTags] = useState(bookmark.tags);
+  // AI tags land after the card mounts, so take new tags when the prop changes
+  const [prevPropTags, setPrevPropTags] = useState(bookmark.tags);
+  if (prevPropTags !== bookmark.tags) {
+    setPrevPropTags(bookmark.tags);
+    if (!sameTags(bookmark.tags, localTags)) setLocalTags(bookmark.tags);
+  }
   const isFirstRender = useRef(true);
   useEffect(() => {
     if (isFirstRender.current) { isFirstRender.current = false; return; }
+    // Matching the prop means these tags came from the parent, so they aren't a local edit
+    if (sameTags(localTags, bookmark.tags)) return;
     onTagsChange?.(bookmark.id, localTags);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [localTags]);
@@ -113,15 +126,18 @@ export default function BookmarkCard({
         const data = await res.json();
         setError(data.error ?? "failed to add tag");
         setLocalTags((prev) => prev.filter((t) => t.id !== tempId));
+        onTempTagSettled?.(bookmark.id, tempId, null);
       } else {
         const data = await res.json();
-        setLocalTags((prev) =>
-          prev.map((t) => (t.id === tempId ? { id: data.id, name: data.name } : t))
-        );
+        const saved = { id: data.id, name: data.name };
+        setLocalTags((prev) => prev.map((t) => (t.id === tempId ? saved : t)));
+        // The card may have unmounted while saving, so tell the parent directly
+        onTempTagSettled?.(bookmark.id, tempId, saved);
       }
     } catch {
       setError("failed to add tag");
       setLocalTags((prev) => prev.filter((t) => t.id !== tempId));
+      onTempTagSettled?.(bookmark.id, tempId, null);
     } finally {
       setLoading(false);
     }
@@ -150,6 +166,9 @@ export default function BookmarkCard({
       if (!res.ok) {
         setError("failed to remove tag");
         setLocalTags(restore);
+      } else {
+        // A refresh that ran during this delete may have brought the tag back
+        router.refresh();
       }
     } catch {
       setError("failed to remove tag");
@@ -207,7 +226,7 @@ export default function BookmarkCard({
         const col = collections.find((c) => c.id === colId);
         if (!col) return null;
         return (
-          <span key={colId} className="inline-flex items-center gap-1 text-xs bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-muted)] px-2 py-0.5 rounded-full">
+          <span key={colId} className="inline-flex items-center gap-1 text-xs bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-muted)] px-2 py-0.5 rounded-[6px]">
             <svg aria-hidden="true" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
             </svg>
@@ -252,7 +271,7 @@ export default function BookmarkCard({
       </button>
 
       {showCollectionMenu && (
-        <div className="absolute right-0 top-7 z-20 w-44 rounded-md border border-[var(--border-2)] bg-[var(--surface)] shadow-[var(--shadow-lift)] py-1">
+        <div className="absolute right-0 top-7 z-20 w-44 rounded-[8px] border border-[var(--border-2)] bg-[var(--surface)] shadow-[var(--shadow-lift)] py-1">
           {collections.map((col) => {
             const isMember = bookmark.collectionIds.includes(col.id);
             return (
@@ -276,7 +295,7 @@ export default function BookmarkCard({
 
   if (view === "grid") {
     return (
-      <div className="group relative flex flex-col rounded-md border border-[var(--border)] bg-[var(--surface)] overflow-hidden transition-[border-color,box-shadow] duration-150 hover:border-[var(--border-2)] hover:shadow-[var(--shadow-lift)] animate-fade-up">
+      <div className="group relative flex flex-col rounded-[8px] border border-[var(--border)] bg-[var(--surface)] overflow-hidden transition-[border-color,box-shadow] duration-150 hover:border-[var(--border-2)] hover:shadow-[var(--shadow-lift)] animate-fade-up">
         {/* Thumbnail */}
         {bookmark.thumbnail ? (
           <Image
@@ -330,7 +349,7 @@ export default function BookmarkCard({
           {localTags.length > 0 && (
             <div className="flex flex-wrap gap-1 mt-0.5">
               {localTags.map((tag) => (
-                <span key={tag.id} className="text-xs bg-[var(--accent-soft)] text-[var(--accent)] px-2 py-0.5 rounded-full">
+                <span key={tag.id} className="text-xs bg-[var(--accent-soft)] text-[var(--accent)] px-2 py-0.5 rounded-[6px]">
                   {tag.name}
                 </span>
               ))}
@@ -346,7 +365,7 @@ export default function BookmarkCard({
   }
 
   return (
-    <div className="group relative flex gap-4 rounded-md border border-[var(--border)] bg-[var(--surface)] p-4 transition-[border-color,box-shadow] duration-150 hover:border-[var(--border-2)] hover:shadow-[var(--shadow-lift)] animate-fade-up">
+    <div className="group relative mb-3 flex gap-4 rounded-[8px] bg-[var(--surface)] p-4 transition-colors duration-150 hover:bg-[var(--surface-2)] animate-fade-up">
       {/* Thumbnail */}
       {bookmark.thumbnail && (
         <Image
@@ -354,7 +373,7 @@ export default function BookmarkCard({
           alt={bookmark.title ?? ""}
           width={64}
           height={64}
-          className="w-16 h-16 flex-shrink-0 rounded-md object-cover bg-[var(--surface-2)]"
+          className="w-16 h-16 flex-shrink-0 rounded-[8px] object-cover bg-[var(--surface-2)]"
           sizes="64px"
           priority={priority}
         />
@@ -409,14 +428,15 @@ export default function BookmarkCard({
           {localTags.map((tag) => (
             <span
               key={tag.id}
-              className="tag-enter flex items-center gap-1 text-xs bg-[var(--accent-soft)] text-[var(--accent)] px-2.5 py-0.5 rounded-full"
+              className="tag-enter flex items-center gap-1 text-xs bg-[var(--accent-soft)] text-[var(--accent)] px-2.5 py-0.5 rounded-[6px]"
             >
               {tag.name}
               <button
                 type="button"
                 aria-label={`Remove tag ${tag.name}`}
                 onClick={() => removeTag(tag.id)}
-                disabled={removingIds.has(tag.id)}
+                // A tag still saving has no real id to delete yet
+                disabled={removingIds.has(tag.id) || tag.id.startsWith("temp-")}
                 className="inline-flex text-[var(--text-dim)] hover:text-[var(--error)] disabled:opacity-40 leading-none"
               >
                 <X size={12} strokeWidth={2} aria-hidden />
@@ -432,7 +452,7 @@ export default function BookmarkCard({
             maxLength={50}
             aria-label="Add tag"
             disabled={loading}
-            className="text-xs h-6 w-16 focus:w-24 rounded-full border border-dashed border-[var(--border)] bg-transparent px-2.5 text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)] transition-colors duration-150 disabled:opacity-40"
+            className="h-7 w-28 rounded-[6px] border border-[var(--border)] bg-transparent px-2.5 text-xs text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--text-muted)] transition-colors duration-150 disabled:opacity-40"
           />
         </div>
 

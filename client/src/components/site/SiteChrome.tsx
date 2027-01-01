@@ -1,6 +1,5 @@
 import Link from "next/link";
 import Image from "next/image";
-import ThemeToggle from "@/components/ThemeToggle";
 import StickyHeader from "@/components/landing/StickyHeader";
 
 export const GITHUB_URL = "https://github.com/ritrolabs/ritro";
@@ -12,7 +11,7 @@ const NAV_LINKS: [label: string, href: string][] = [
   ["Open source", "/open-source"],
 ];
 
-// Shared header for every public page: a plain bar that gains a paper backdrop once scrolled
+// Shared header for every public page: full-width at the top, a floating glass pill once scrolled
 export function SiteHeader() {
   return (
     <StickyHeader>
@@ -26,15 +25,14 @@ export function SiteHeader() {
             <Link
               key={href}
               href={href}
-              className="hidden rounded-md px-3 py-2 text-sm text-[var(--text-muted)] hover:text-[var(--text)] md:block"
+              className="hidden rounded-[8px] px-3 py-2 text-sm text-[var(--text-muted)] hover:text-[var(--text)] md:block"
             >
               {label}
             </Link>
           ))}
-          <ThemeToggle />
           <Link
             href="/auth"
-            className="rounded-md px-3 py-2 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-2)]"
+            className="rounded-[8px] px-3 py-2 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-2)]"
           >
             Log in
           </Link>
@@ -74,7 +72,7 @@ const FOOTER_COLUMNS: { title: string; links: [label: string, href: string][] }[
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-[var(--border)]">
+    <footer>
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-12">
         <div className="md:col-span-5">
           <p className="font-serif text-xl font-semibold text-[var(--text)]">Ritro</p>
@@ -85,7 +83,7 @@ export function SiteFooter() {
         <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-7">
           {FOOTER_COLUMNS.map((col) => (
             <div key={col.title}>
-              <p className="font-serif text-sm italic text-[var(--text-dim)]">{col.title}</p>
+              <p className="font-serif text-sm text-[var(--text-dim)]">{col.title}</p>
               <ul className="mt-3 space-y-2 whitespace-nowrap text-sm">
                 {col.links.map(([label, href]) => (
                   <li key={label}>
@@ -105,7 +103,7 @@ export function SiteFooter() {
           ))}
         </nav>
       </div>
-      <div className="border-t border-[var(--border)]">
+      <div>
         <p className="mx-auto max-w-6xl px-5 py-5 text-xs text-[var(--text-dim)] sm:px-8">
           © 2026 Minit Jain. Code licensed under AGPL-3.0.
         </p>

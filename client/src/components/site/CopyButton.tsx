@@ -24,7 +24,7 @@ export default function CopyButton({ text, label = "Copy" }: { text: string; lab
         type="button"
         onClick={copy}
         aria-label={`${label} to clipboard`}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--border-2)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] border border-[var(--border-2)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
       >
         {copied ? <Check size={13} aria-hidden className="text-[var(--success)]" /> : <Copy size={13} aria-hidden />}
         {copied ? "Copied" : status === "failed" ? "Select to copy" : label}

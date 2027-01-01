@@ -42,7 +42,7 @@ export default function BookmarkletSaver({ url }: { url: string }) {
       )}
       {status === "saved" && (
         <>
-          <div className="w-10 h-10 rounded-full bg-[var(--accent-soft)] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-[6px] bg-[var(--accent-soft)] flex items-center justify-center">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--accent)]">
               <polyline points="20 6 9 17 4 12" />
             </svg>
@@ -57,7 +57,7 @@ export default function BookmarkletSaver({ url }: { url: string }) {
       )}
       {status === "duplicate" && (
         <>
-          <div className="w-10 h-10 rounded-full bg-[var(--surface-2)] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-[6px] bg-[var(--surface-2)] flex items-center justify-center">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--text-muted)]">
               <circle cx="12" cy="12" r="10" />
               <line x1="12" y1="8" x2="12" y2="12" />
@@ -70,7 +70,7 @@ export default function BookmarkletSaver({ url }: { url: string }) {
       )}
       {status === "error" && (
         <>
-          <div className="w-10 h-10 rounded-full bg-[var(--error-bg)] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-[6px] bg-[var(--error-bg)] flex items-center justify-center">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--error)]">
               <circle cx="12" cy="12" r="10" />
               <line x1="12" y1="8" x2="12" y2="12" />

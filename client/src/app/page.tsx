@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import ReturnSlip from "@/components/landing/ReturnSlip";
+import Keycaps from "@/components/landing/Keycaps";
 import BookmarkletLink from "@/components/landing/BookmarkletLink";
 import { SiteFooter, SiteHeader, GITHUB_URL } from "@/components/site/SiteChrome";
 import SearchDemo from "@/components/landing/SearchDemo";
@@ -12,21 +13,15 @@ const EXTENSION_URL = "/extension";
 const steps = [
   {
     title: "You save it.",
-    body: (
-      <>
-        Paste a link on the site, click the extension, press{" "}
-        <span className="highlight highlight-soft">Alt+Shift+S</span>, or use the bookmarklet in any browser. Saving
-        takes a second and never waits on anything else.
-      </>
-    ),
+    body: "Paste a link, use the extension, or press Alt+Shift+S on any page.",
   },
   {
     title: "Ritro files it.",
-    body: "It reads the page's title, description and preview image, and a few seconds later AI adds tags. You can add your own, sort saves into collections, or leave it all alone.",
+    body: "It reads the page and AI adds tags, so you never sort anything by hand.",
   },
   {
     title: "It comes back.",
-    body: "Every morning, up to five things from your archive arrive in your inbox. When you have a minute, Surprise me pulls out one you have forgotten.",
+    body: "Each morning, up to five of your saves arrive in your inbox.",
   },
 ];
 
@@ -50,7 +45,7 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
             <h1 className="animate-fade-up font-serif text-[clamp(2.75rem,7vw,5.25rem)] font-medium leading-[1.02] tracking-[-0.03em] text-balance">
               Save anything.
               <br />
-              <em className="font-normal text-[var(--accent)]"><span className="highlight highlight-now">Find everything</span>.</em>
+              <span className="text-[var(--accent)]">Find everything.</span>
             </h1>
             <p className="animate-fade-up mt-7 max-w-xl text-lg leading-relaxed text-[var(--text-muted)]" style={{ animationDelay: "120ms" }}>
               A personal archive that tags your links and brings them back.
@@ -58,7 +53,7 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
             <div className="animate-fade-up mt-9 flex flex-wrap items-center gap-x-6 gap-y-4" style={{ animationDelay: "240ms" }}>
               <Link
                 href="/auth?mode=signup"
-                className="inline-flex h-12 items-center gap-2 rounded-md bg-[var(--accent)] px-6 text-[15px] font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-hover)]"
+                className="inline-flex h-12 items-center gap-2 rounded-[8px] bg-[var(--accent)] px-6 text-[15px] font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-hover)]"
               >
                 Start your archive
               </Link>
@@ -69,37 +64,36 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
                 Add the extension
               </a>
             </div>
-            <p className="mt-6 text-sm text-[var(--text-dim)]">Free and open source. No ads, no tracking cookies.</p>
+            <p className="mt-6 text-sm text-[var(--text-dim)]">Free and open source. No ads. Analytics cookies only if you say yes.</p>
           </div>
           <div className="min-w-0 md:col-span-5">
             <ReturnSlip todayIso={todayIso} />
           </div>
         </section>
 
-        <section id="how" className="border-t border-[var(--border)]">
+        <section id="how">
           <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 md:py-28">
-            <h2 className="reveal max-w-2xl font-serif text-[clamp(2rem,4vw,3rem)] font-medium leading-tight tracking-[-0.02em]">
-              Most bookmarks are saved once and <span className="highlight highlight-soft">never opened again</span>.
+            <p className="eyebrow reveal">How it works</p>
+            <h2 className="reveal max-w-4xl font-serif text-[clamp(2.5rem,5vw,3.75rem)] font-semibold leading-[1.08] tracking-[-0.025em] text-[var(--text)]">
+              Most bookmarks are saved once and never opened again.
             </h2>
-            <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-[var(--text-muted)]">
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[var(--text-muted)]">
               Ritro is built around the part every other tool leaves out: getting things back to you.
             </p>
-            <ol className="mt-14 divide-y divide-[var(--border)] border-y border-[var(--border)]">
+            <ol className="mt-14 grid gap-10 md:grid-cols-3">
               {steps.map((step) => (
-                <li key={step.title} className="reveal grid gap-3 py-8 md:grid-cols-12 md:gap-10">
-                  <h3 className="font-serif text-2xl font-medium md:col-span-4">{step.title}</h3>
-                  <p className="max-w-[60ch] text-[16px] leading-relaxed text-[var(--text-muted)] md:col-span-8">
-                    {step.body}
-                  </p>
+                <li key={step.title} className="reveal">
+                  <h3 className="font-serif text-2xl font-semibold text-[var(--text)]">{step.title}</h3>
+                  <p className="mt-3 text-[16px] leading-relaxed text-[var(--text-muted)]">{step.body}</p>
                 </li>
               ))}
             </ol>
             <div className="reveal mt-12 grid gap-6 md:grid-cols-12 md:gap-10">
-              <p className="font-serif text-xl italic text-[var(--text-muted)] md:col-span-4">
+              <p className="font-serif text-xl text-[var(--text-muted)] md:col-span-4">
                 Try it on an example archive.
               </p>
               <div className="md:col-span-8">
-                <SurpriseDemo todayIso={todayIso} />
+                <SurpriseDemo />
               </div>
             </div>
           </div>
@@ -108,10 +102,11 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
         <section className="bg-[var(--surface-2)]">
           <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 sm:px-8 md:grid-cols-12 md:py-28">
             <div className="min-w-0 md:col-span-5">
-              <h2 className="font-serif text-[clamp(2rem,4vw,3rem)] font-medium leading-tight tracking-[-0.02em]">
+              <p className="eyebrow">Search</p>
+              <h2 className="font-serif text-[clamp(2.5rem,5vw,3.75rem)] font-semibold leading-[1.08] tracking-[-0.025em] text-[var(--text)]">
                 Find it with the words you remember.
               </h2>
-              <p className="mt-5 text-[17px] leading-relaxed text-[var(--text-muted)]">
+              <p className="mt-6 text-lg leading-relaxed text-[var(--text-muted)]">
                 Search looks across titles, descriptions and tags at once, so a half remembered
                 phrase is usually enough. Narrow it down with a tag or a collection.
               </p>
@@ -123,19 +118,18 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
           </div>
         </section>
 
-        <section id="capture" className="border-b border-[var(--border)]">
+        <section id="capture">
           <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 md:py-28">
-            <h2 className="reveal max-w-2xl font-serif text-[clamp(2rem,4vw,3rem)] font-medium leading-tight tracking-[-0.02em]">
+            <p className="eyebrow">Extension</p>
+            <h2 className="reveal max-w-2xl font-serif text-[clamp(2.5rem,5vw,3.75rem)] font-semibold leading-[1.08] tracking-[-0.025em] text-[var(--text)]">
               Save from wherever you are reading.
             </h2>
             <div className="reveal mt-14 grid gap-12 md:grid-cols-3 md:gap-10">
               <div>
                 <h3 className="font-serif text-xl font-medium">Chrome extension</h3>
                 <p className="mt-3 text-[15px] leading-relaxed text-[var(--text-muted)]">
-                  Save the page you are on from the toolbar, or with{" "}
-                  <kbd className="rounded border border-[var(--border-2)] bg-[var(--surface)] px-1.5 py-0.5 font-data text-xs text-[var(--text)]">
-                    Alt+Shift+S
-                  </kbd>{" "}
+                  Save the page you are on from the toolbar, or press{" "}
+                  <Keycaps keys={["Alt", "Shift", "S"]} />{" "}
                   without opening anything. The Chrome Web Store listing is on its way; until then, install it
                   from GitHub.
                 </p>
@@ -169,7 +163,8 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
 
         <section>
           <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 sm:px-8 md:grid-cols-12 md:py-28">
-            <h2 className="font-serif text-[clamp(2rem,4vw,3rem)] font-medium leading-tight tracking-[-0.02em] md:col-span-5">
+            <p className="eyebrow md:col-span-12">Privacy</p>
+            <h2 className="font-serif text-[clamp(2.5rem,5vw,3.75rem)] font-semibold leading-[1.08] tracking-[-0.025em] text-[var(--text)] md:col-span-5">
               Your archive stays yours.
             </h2>
             <ul className="reveal space-y-6 text-[16px] leading-relaxed text-[var(--text-muted)] md:col-span-7">
@@ -186,8 +181,8 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
                 everything as a file, or delete your account and all of it, from Settings at any time.
               </li>
               <li>
-                <strong className="font-medium text-[var(--text)]">Nothing sold.</strong> No ads, no
-                tracking cookies. The{" "}
+                <strong className="font-medium text-[var(--text)]">Nothing sold.</strong> No ads, and
+                analytics cookies only if you accept them. The{" "}
                 <Link href="/privacy" className="text-[var(--accent)] underline underline-offset-2">
                   privacy policy
                 </Link>{" "}
@@ -197,15 +192,15 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
           </div>
         </section>
 
-        <section className="border-t border-[var(--border)] bg-[var(--surface)]">
+        <section className="bg-[var(--surface)]">
           <div className="mx-auto max-w-6xl px-5 py-24 text-center sm:px-8 md:py-32">
             <p className="reveal mx-auto max-w-3xl font-serif text-[clamp(2rem,4.5vw,3.5rem)] font-medium leading-tight tracking-[-0.02em] text-balance">
               The internet gave it to you once.{" "}
-              <em className="font-normal text-[var(--accent)]"><span className="highlight">Ritro gives it back</span>.</em>
+              <span className="text-[var(--accent)]">Ritro gives it back.</span>
             </p>
             <Link
               href="/auth?mode=signup"
-              className="mt-10 inline-flex h-12 items-center gap-2 rounded-md bg-[var(--accent)] px-6 text-[15px] font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-hover)]"
+              className="mt-10 inline-flex h-12 items-center gap-2 rounded-[8px] bg-[var(--accent)] px-6 text-[15px] font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-hover)]"
             >
               Start your archive
             </Link>

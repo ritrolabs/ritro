@@ -21,7 +21,7 @@ const FAQS: [question: string, answer: ReactNode][] = [
   ],
   [
     "Where do the tags come from?",
-    "A few seconds after you save, Google Gemini reads the page title and description and suggests tags. You can remove any tag or add your own. If tagging fails, the save is kept and Ritro tries again later.",
+    "A few seconds after you save, Google Gemini reads the page title and description and suggests tags. If one of your collections clearly fits, the save is filed there, and you can change that. You can remove any tag or add your own. If tagging fails, the save is kept and Ritro tries again later.",
   ],
   [
     "Where is my data stored?",
@@ -32,7 +32,7 @@ const FAQS: [question: string, answer: ReactNode][] = [
   ],
   [
     "Does anyone read my saves?",
-    "Ritro never reads them. To suggest tags, each page title and description is sent to Google Gemini on its free tier, where Google may use it to improve its products and reviewers may read it. Avoid saving pages whose titles you consider sensitive.",
+    "Ritro never reads them. To suggest tags and pick a collection, each page title and description is sent to Google Gemini on its free tier, along with the names of your collections if you have any. Google may use this text to improve its products and reviewers may read it. Avoid saving pages or naming collections with anything you consider sensitive.",
   ],
   [
     "Can I export or delete everything?",
@@ -62,7 +62,7 @@ const FAQS: [question: string, answer: ReactNode][] = [
 export default function FaqPage() {
   return (
     <ContentPage title="Questions, answered." lead="The things people ask before they trust Ritro with their saves.">
-      <div className="reveal mt-12 max-w-3xl divide-y divide-[var(--border)] border-y border-[var(--border)]">
+      <div className="reveal mt-12 max-w-3xl space-y-8">
         {FAQS.map(([question, answer]) => (
           <details key={question} className="group py-5">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-6 font-serif text-xl text-[var(--text)] [&::-webkit-details-marker]:hidden">

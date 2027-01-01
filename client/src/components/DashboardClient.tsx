@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { LayoutGrid, List, Plus, X } from "lucide-react";
 import BookmarkCard from "./BookmarkCard";
 import { confirmAction } from "@/lib/confirm";
+import { allTagsSaved } from "@/lib/same-tags";
+import { reconcileMembershipOverrides } from "@/lib/membership-overrides";
 
 function DiceIcon({
   width = 16,
@@ -150,24 +152,28 @@ export default function DashboardClient({
     new Map(),
   );
 
-  // Reconcile membershipOverrides when fresh bookmarks arrive (React setState-during-render pattern):
-  // remove stale keys and clear overrides where canonical data has caught up.
-  const [prevBookmarks, setPrevBookmarks] = useState(bookmarks);
-  if (prevBookmarks !== bookmarks) {
-    setPrevBookmarks(bookmarks);
-    const bookmarkIds = new Set(bookmarks.map((b) => b.id));
-    setMembershipOverrides((prev) => {
+  // Saves still in flight per bookmark, so a refresh can't undo their optimistic state
+  const [pendingMembership, setPendingMembership] = useState<Map<string, number>>(new Map());
+
+  function changePendingMembership(bookmarkId: string, delta: 1 | -1) {
+    setPendingMembership((prev) => {
+      const next = new Map(prev);
+      const count = (next.get(bookmarkId) ?? 0) + delta;
+      if (count > 0) next.set(bookmarkId, count);
+      else next.delete(bookmarkId);
+      return next;
+    });
+  }
+
+  function reconcileWith(records: BookmarkItem[]) {
+    setMembershipOverrides((prev) => reconcileMembershipOverrides(prev, records, pendingMembership));
+    // Once the server has every local tag, drop the override so newer AI tags can show
+    setTagOverrides((prev) => {
       let changed = false;
       const next = new Map(prev);
       for (const [id, override] of prev) {
-        // Remove entry for deleted bookmarks
-        if (!bookmarkIds.has(id)) { next.delete(id); changed = true; continue; }
-        // Clear entry when canonical data matches the override (server caught up)
-        const canonical = bookmarks.find((b) => b.id === id)?.collectionIds ?? [];
-        const same =
-          override.length === canonical.length &&
-          override.every((c) => canonical.includes(c));
-        if (same) { next.delete(id); changed = true; }
+        const canonical = records.find((b) => b.id === id);
+        if (canonical && allTagsSaved(override, canonical.tags)) { next.delete(id); changed = true; }
       }
       return changed ? next : prev;
     });
@@ -198,11 +204,83 @@ export default function DashboardClient({
       .map(([name]) => name);
   }, [localBookmarks, tagOverrides]);
 
+  // Saves that match the query by meaning. Tagged with the query so a late answer for an old query is ignored.
+  const [meaning, setMeaning] = useState<{ key: string; items: BookmarkItem[]; available: boolean }>({
+    key: "",
+    items: [],
+    available: true,
+  });
+
+  // What was asked: the text plus the active filters, which the server applies before its limits
+  const searchKey = JSON.stringify({ q: query.trim(), collectionId: activeCollection, tag: activeTag });
+  // Bumped to ask again when fresh server data may have changed a search-only result
+  const [searchVersion, setSearchVersion] = useState(0);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) return;
+    const controller = new AbortController();
+    // Wait for typing to pause so each keystroke doesn't cost a Gemini call
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/bookmarks/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: searchKey,
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(`search failed: ${res.status}`);
+        const data: { results: BookmarkItem[]; meaningAvailable: boolean } = await res.json();
+        setMeaning({ key: searchKey, items: data.results, available: data.meaningAvailable });
+      } catch {
+        if (controller.signal.aborted) return;
+        // A failed repeat keeps the results already on screen
+        setMeaning((prev) => (prev.key === searchKey ? prev : { key: searchKey, items: [], available: false }));
+      }
+    }, 400);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, searchKey, searchVersion]);
+
+  // Reconcile overrides when fresh records arrive (React setState-during-render pattern)
+  const [prevBookmarks, setPrevBookmarks] = useState(bookmarks);
+  if (prevBookmarks !== bookmarks) {
+    setPrevBookmarks(bookmarks);
+    reconcileWith(bookmarks);
+    // A search-only result may have been edited or deleted elsewhere: search again
+    const loaded = new Set(bookmarks.map((b) => b.id));
+    if (query.trim() && meaning.items.some((b) => !loaded.has(b.id))) setSearchVersion((v) => v + 1);
+  }
+  const [prevMeaning, setPrevMeaning] = useState(meaning);
+  if (prevMeaning !== meaning) {
+    setPrevMeaning(meaning);
+    // Records the page already loaded were reconciled above, from the same or newer data
+    const loaded = new Set(bookmarks.map((b) => b.id));
+    reconcileWith(meaning.items.filter((b) => !loaded.has(b.id)));
+  }
+
+  // The answer for the query on screen, or null while it is still loading
+  const activeMeaning = query.trim() && meaning.key === searchKey ? meaning : null;
+  const meaningRank = useMemo(
+    () => new Map((activeMeaning?.items ?? []).map((b, i) => [b.id, i])),
+    [activeMeaning],
+  );
+
+  // Older matches come from the search, not the newest 100 the page loaded
+  const searchable = useMemo(() => {
+    if (!activeMeaning) return localBookmarks;
+    const known = new Set(localBookmarks.map((b) => b.id));
+    const extra = activeMeaning.items.filter((b) => !known.has(b.id) && !deletedIds.has(b.id));
+    return [...localBookmarks, ...extra];
+  }, [localBookmarks, activeMeaning, deletedIds]);
+
   // Filtered + sorted list — uses membershipOverrides for collection filtering
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
 
-    let list = localBookmarks.filter((b) => {
+    let list = searchable.filter((b) => {
       const ids = membershipOverrides.get(b.id) ?? b.collectionIds;
       const matchesCollection = activeCollection
         ? ids.includes(activeCollection)
@@ -213,12 +291,23 @@ export default function DashboardClient({
       const matchesQuery = q
         ? (b.title ?? "").toLowerCase().includes(q) ||
           b.url.toLowerCase().includes(q) ||
-          (b.description ?? "").toLowerCase().includes(q)
+          (b.description ?? "").toLowerCase().includes(q) ||
+          meaningRank.has(b.id)
         : true;
       return matchesCollection && matchesTag && matchesQuery;
     });
 
-    if (sort === "newest")
+    // While searching: text matches first, then the nearest meaning matches. The date sort is not used.
+    if (q) {
+      const rank = (b: BookmarkItem) => {
+        const isText =
+          (b.title ?? "").toLowerCase().includes(q) ||
+          b.url.toLowerCase().includes(q) ||
+          (b.description ?? "").toLowerCase().includes(q);
+        return isText ? -1 : (meaningRank.get(b.id) ?? Number.MAX_SAFE_INTEGER);
+      };
+      list = [...list].sort((a, b) => rank(a) - rank(b));
+    } else if (sort === "newest")
       list = [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     else if (sort === "oldest")
       list = [...list].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -228,7 +317,7 @@ export default function DashboardClient({
       );
 
     return list;
-  }, [localBookmarks, membershipOverrides, tagOverrides, activeCollection, activeTag, sort, query]);
+  }, [searchable, meaningRank, membershipOverrides, tagOverrides, activeCollection, activeTag, sort, query]);
 
   // Collection CRUD
   async function handleCreateCollection() {
@@ -280,7 +369,7 @@ export default function DashboardClient({
 
   // Bookmark ↔ collection membership (optimistic)
   function getMembership(bookmarkId: string): string[] {
-    const b = bookmarks.find((bk) => bk.id === bookmarkId);
+    const b = searchable.find((bk) => bk.id === bookmarkId);
     return membershipOverrides.get(bookmarkId) ?? b?.collectionIds ?? [];
   }
 
@@ -297,6 +386,7 @@ export default function DashboardClient({
       next.set(bookmarkId, current);
       return next;
     });
+    changePendingMembership(bookmarkId, 1);
     try {
       const res = await fetch(`/api/collections/${collectionId}/bookmarks`, {
         method: "POST",
@@ -306,6 +396,9 @@ export default function DashboardClient({
       if (!res.ok) revert();
     } catch {
       revert();
+    } finally {
+      changePendingMembership(bookmarkId, -1);
+      router.refresh();
     }
   }
 
@@ -313,6 +406,16 @@ export default function DashboardClient({
     setTagOverrides((prev) => {
       const next = new Map(prev);
       next.set(bookmarkId, tags);
+      return next;
+    });
+  }
+
+  function handleTempTagSettled(bookmarkId: string, tempId: string, saved: TagItem | null) {
+    setTagOverrides((prev) => {
+      const tags = prev.get(bookmarkId);
+      if (!tags?.some((t) => t.id === tempId)) return prev;
+      const next = new Map(prev);
+      next.set(bookmarkId, saved ? tags.map((t) => (t.id === tempId ? saved : t)) : tags.filter((t) => t.id !== tempId));
       return next;
     });
   }
@@ -395,6 +498,7 @@ export default function DashboardClient({
       next.set(bookmarkId, current);
       return next;
     });
+    changePendingMembership(bookmarkId, 1);
     try {
       const res = await fetch(`/api/collections/${collectionId}/bookmarks/${bookmarkId}`, {
         method: "DELETE",
@@ -402,6 +506,9 @@ export default function DashboardClient({
       if (!res.ok) revert();
     } catch {
       revert();
+    } finally {
+      changePendingMembership(bookmarkId, -1);
+      router.refresh();
     }
   }
 
@@ -417,7 +524,7 @@ export default function DashboardClient({
       {/* Collections */}
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <span className="font-serif text-[15px] italic text-[var(--text-muted)]">
+          <span className="font-serif text-[15px] font-medium text-[var(--text-muted)]">
             Collections
           </span>
           {!creatingCollection && (
@@ -448,12 +555,12 @@ export default function DashboardClient({
               autoFocus
               maxLength={100}
               aria-label="New collection name"
-              className="text-xs flex-1 rounded-md border border-[var(--border-2)] bg-[var(--surface-2)] px-2.5 py-1.5 text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)] transition-colors"
+              className="text-xs flex-1 rounded-[8px] border border-[var(--border-2)] bg-[var(--surface-2)] px-2.5 py-1.5 text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)] transition-colors"
             />
             <button
               onClick={handleCreateCollection}
               disabled={!newCollectionName.trim()}
-              className="text-xs px-2.5 py-1.5 rounded-md bg-[var(--accent)] text-[var(--accent-text)] disabled:opacity-40 transition-opacity"
+              className="text-xs px-2.5 py-1.5 rounded-[8px] bg-[var(--accent)] text-[var(--accent-text)] disabled:opacity-40 transition-opacity"
             >
               Create
             </button>
@@ -462,7 +569,7 @@ export default function DashboardClient({
                 setCreatingCollection(false);
                 setNewCollectionName("");
               }}
-              className="text-xs px-2 py-1.5 rounded-md border border-[var(--border)] text-[var(--text-dim)] hover:text-[var(--text)] transition-colors"
+              className="text-xs px-2 py-1.5 rounded-[8px] border border-[var(--border)] text-[var(--text-dim)] hover:text-[var(--text)] transition-colors"
               aria-label="Cancel"
             >
               <X size={12} strokeWidth={2} aria-hidden />
@@ -480,7 +587,7 @@ export default function DashboardClient({
                         activeCollection === col.id ? null : col.id,
                       )
                     }
-                    className={`text-xs pl-3 pr-6 py-1.5 rounded-full border transition-colors duration-100 inline-flex items-center gap-1.5 ${
+                    className={`text-xs pl-3 pr-6 py-1.5 rounded-[6px] border transition-colors duration-100 inline-flex items-center gap-1.5 ${
                       activeCollection === col.id
                         ? "bg-[var(--accent)] text-[var(--accent-text)] border-[var(--accent)]"
                         : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
@@ -514,7 +621,7 @@ export default function DashboardClient({
           {collections.length === 0 && !creatingCollection && (
             <button
               onClick={() => setCreatingCollection(true)}
-              className="text-xs px-3 py-1.5 rounded-full border border-dashed border-[var(--border-2)] text-[var(--text-dim)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors duration-100 inline-flex items-center gap-1.5"
+              className="text-xs px-3 py-1.5 rounded-[6px] border border-dashed border-[var(--border-2)] text-[var(--text-dim)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors duration-100 inline-flex items-center gap-1.5"
             >
               <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
@@ -529,15 +636,11 @@ export default function DashboardClient({
       {/* Tag filter pills */}
       {tagPills.length > 0 && (
         <div className="flex flex-col gap-3">
-        <span className="font-serif text-[15px] italic text-[var(--text-muted)]">Tags</span>
-        <div className="flex flex-wrap gap-2">
+        <span className="font-serif text-[15px] font-medium text-[var(--text-muted)]">Tags</span>
+        <div className="flex flex-col items-start gap-1">
           <button
             onClick={() => setActiveTag(null)}
-            className={`text-xs px-3 py-1.5 rounded-full border transition-colors duration-100 ${
-              activeTag === null
-                ? "bg-[var(--accent)] text-[var(--accent-text)] border-[var(--accent)]"
-                : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
-            }`}
+            className={`py-1 text-sm transition-colors duration-100 ${activeTag === null ? "font-medium text-[var(--accent)]" : "text-[var(--text-muted)] hover:text-[var(--text)]"}`}
           >
             All
           </button>
@@ -546,11 +649,7 @@ export default function DashboardClient({
               <button
                 key={tag}
                 onClick={() => setActiveTag(activeTag === tag ? null : tag)}
-                className={`text-xs px-3 py-1.5 rounded-full border transition-colors duration-100 ${
-                  activeTag === tag
-                    ? "bg-[var(--accent)] text-[var(--accent-text)] border-[var(--accent)]"
-                    : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                }`}
+                className={`py-1 text-sm transition-colors duration-100 ${activeTag === tag ? "font-medium text-[var(--accent)]" : "text-[var(--text-muted)] hover:text-[var(--text)]"}`}
               >
                 {tag}
               </button>
@@ -559,7 +658,7 @@ export default function DashboardClient({
           {tagPills.length > TAG_LIMIT && (
             <button
               onClick={() => setShowAllTags((v) => !v)}
-              className="text-xs px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text-dim)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors duration-100"
+              className="py-1 text-sm text-[var(--text-dim)] hover:text-[var(--text)] transition-colors duration-100"
             >
               {showAllTags
                 ? "Show less"
@@ -573,40 +672,6 @@ export default function DashboardClient({
       </aside>
 
       <div className="flex min-w-0 flex-col gap-5 lg:col-start-2 lg:row-start-2">
-      {/* Search */}
-      <div className="relative">
-        <svg aria-hidden="true"
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--accent)] pointer-events-none"
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search bookmarks..."
-          aria-label="Search bookmarks"
-          className="w-full h-11 rounded-md border border-[var(--border-2)] bg-[var(--surface)] pl-9 pr-16 text-sm text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)] transition-colors duration-100"
-        />
-        {query && (
-          <button
-            onClick={() => setQuery("")}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-dim)] hover:text-[var(--text)] transition-colors"
-          >
-            Clear
-          </button>
-        )}
-      </div>
-
       {/* Stats + Surprise me */}
       <div className="flex items-center justify-between">
         <p className="text-xs text-[var(--text-dim)]">
@@ -619,7 +684,7 @@ export default function DashboardClient({
             onClick={handleSurpriseMe}
             disabled={surpriseLoading}
             aria-label="Show a random saved bookmark"
-            className="text-xs px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-40 transition-colors duration-100 inline-flex items-center gap-1.5"
+            className="text-xs px-3 py-1.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-40 transition-colors duration-100 inline-flex items-center gap-1.5"
           >
             {surpriseLoading ? "…" : (
               <>
@@ -633,7 +698,7 @@ export default function DashboardClient({
 
       {/* Active collection banner */}
       {activeCollection && activeCollectionName && (
-        <div className="flex items-center justify-between rounded-md border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2">
+        <div className="flex items-center justify-between rounded-[8px] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2">
           <span className="flex items-center gap-2 text-xs font-medium text-[var(--accent)]">
             <svg aria-hidden="true"
               width="12"
@@ -649,7 +714,7 @@ export default function DashboardClient({
             </svg>
             {activeCollectionName}
             <span className="font-normal opacity-70">
-              - {filtered.length} bookmark{filtered.length !== 1 ? "s" : ""}
+              {filtered.length} bookmark{filtered.length !== 1 ? "s" : ""}
             </span>
           </span>
           <button
@@ -693,7 +758,10 @@ export default function DashboardClient({
                 aria-checked={sort === value}
                 tabIndex={sort === value ? 0 : -1}
                 onClick={() => setSort(value)}
-                className="segmented-item px-2.5 text-xs"
+                // Search results are ordered by match, so the date and title sorts don't apply
+                disabled={query.trim() !== ""}
+                title={query.trim() ? "Search results are sorted by best match" : undefined}
+                className="segmented-item px-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {label}
               </button>
@@ -730,7 +798,7 @@ export default function DashboardClient({
       {/* No bookmarks at all */}
       {localBookmarks.length === 0 && (
         <div
-          className="flex flex-col items-center justify-center gap-4 rounded-md border border-[var(--border)] bg-[var(--surface)] text-center"
+          className="flex flex-col items-center justify-center gap-4 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-center"
           style={{ padding: "48px 32px" }}
         >
           <div>
@@ -744,9 +812,15 @@ export default function DashboardClient({
         </div>
       )}
 
+      {activeMeaning && !activeMeaning.available && (
+        <p className="text-xs text-[var(--text-muted)]">
+          Search by meaning is unavailable right now. Showing text matches only.
+        </p>
+      )}
+
       {/* Empty filter state */}
       {localBookmarks.length > 0 && filtered.length === 0 && (activeTag || query || activeCollection) && (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-[var(--border)] bg-[var(--surface)] text-center py-12">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-center py-12">
           <p className="text-sm text-[var(--text-muted)]">
             No bookmarks found
             {query && (
@@ -788,6 +862,40 @@ export default function DashboardClient({
         </div>
       )}
 
+      {/* Search */}
+      <div className="relative">
+        <svg aria-hidden="true"
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--accent)] pointer-events-none"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search bookmarks..."
+          aria-label="Search bookmarks"
+          className="w-full h-11 rounded-[8px] border border-[var(--border-2)] bg-[var(--surface)] pl-9 pr-16 text-sm text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)] transition-colors duration-100"
+        />
+        {query && (
+          <button
+            onClick={() => setQuery("")}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-dim)] hover:text-[var(--text)] transition-colors"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+
       {/* Bookmark list / grid */}
       {filtered.length > 0 &&
         (view === "grid" ? (
@@ -813,6 +921,7 @@ export default function DashboardClient({
                   onDelete={handleDeleteBookmark}
                   onDeleteFailed={handleDeleteFailed}
                   onTagsChange={handleTagsChange}
+                  onTempTagSettled={handleTempTagSettled}
                 />
               </div>
             ))}
@@ -840,6 +949,7 @@ export default function DashboardClient({
                   onDelete={handleDeleteBookmark}
                   onDeleteFailed={handleDeleteFailed}
                   onTagsChange={handleTagsChange}
+                  onTempTagSettled={handleTempTagSettled}
                 />
               </div>
             ))}
@@ -858,7 +968,7 @@ export default function DashboardClient({
           onKeyDown={(e) => { if (e.key === "Escape") { setSurpriseBookmark(null); setSurpriseError(null); } }}
         >
           <div
-            className="w-full max-w-lg rounded-md border border-[var(--border)] bg-[var(--bg)] p-5 shadow-[var(--shadow-lift)]"
+            className="w-full max-w-lg rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-5 shadow-[var(--shadow-lift)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
@@ -869,7 +979,7 @@ export default function DashboardClient({
                 </span>
                 {surpriseBookmark && (
                   // The return-slip stamp lands when a save comes back
-                  <span className="date-stamp animate-stamp" style={{ ["--stamp-tilt" as string]: "-3deg" }}>
+                  <span className="date-stamp">
                     Back{" "}
                     {new Date().getDate()} {new Date().toLocaleDateString("en-US", { month: "short" })}
                   </span>
@@ -901,12 +1011,13 @@ export default function DashboardClient({
                 onDelete={(id) => { handleDeleteBookmark(id); setSurpriseBookmark(null); }}
                 onDeleteFailed={handleDeleteFailed}
                 onTagsChange={handleTagsChange}
+                onTempTagSettled={handleTempTagSettled}
               />
             )}
             <button
               onClick={handleSurpriseMe}
               disabled={surpriseLoading}
-              className="mt-4 w-full text-xs py-2.5 rounded-md border border-[var(--border-2)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-40 transition-colors duration-100"
+              className="mt-4 w-full text-xs py-2.5 rounded-[8px] border border-[var(--border-2)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-40 transition-colors duration-100"
             >
               {surpriseLoading ? "Finding…" : "Try another"}
             </button>
