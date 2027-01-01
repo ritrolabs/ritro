@@ -16,7 +16,7 @@ Ritro saves anything with a URL, tags it automatically with AI, and brings it ba
 
 ## Positioning
 
-**It brings your saves back.** Resurfacing is the core promise: a daily digest email of things you forgot, "Surprise me" random rediscovery, and (planned) "you saved something similar" moments. AI tagging and search exist to support finding and resurfacing; they are not the headline.
+**It brings your saves back.** Resurfacing is the core promise: a daily digest email of things you forgot, "Random discovery" random rediscovery, and (planned) "you saved something similar" moments. AI tagging and search exist to support finding and resurfacing; they are not the headline.
 
 ## Operating Context
 

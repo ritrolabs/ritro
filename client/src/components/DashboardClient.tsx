@@ -247,10 +247,10 @@ export default function DashboardClient({
         const created: CollectionItem = await res.json();
         setCollections((prev) => [...prev, created]);
       } else {
-        setCollectionError("Failed to create collection");
+        setCollectionError("Could not create the collection. Try again.");
       }
     } catch {
-      setCollectionError("Failed to create collection");
+      setCollectionError("Could not create the collection. Try again.");
     }
   }
 
@@ -270,11 +270,11 @@ export default function DashboardClient({
       const res = await fetch(`/api/collections/${id}`, { method: "DELETE" });
       if (!res.ok) {
         revert();
-        setCollectionError("Failed to delete collection");
+        setCollectionError("Could not delete the collection. Try again.");
       }
     } catch {
       revert();
-      setCollectionError("Failed to delete collection");
+      setCollectionError("Could not delete the collection. Try again.");
     }
   }
 
@@ -383,12 +383,12 @@ export default function DashboardClient({
         return;
       }
       if (!res.ok) {
-        setSurpriseError("Something went wrong. Try again.");
+        setSurpriseError("Could not pick a bookmark. Try again.");
         return;
       }
       setSurpriseBookmark(await res.json());
     } catch {
-      setSurpriseError("Network error. Try again.");
+      setSurpriseError("No connection. Check your network and try again.");
     } finally {
       setSurpriseLoading(false);
     }
@@ -431,7 +431,12 @@ export default function DashboardClient({
     // On phones the save box comes first, then filters, then search and saves
     <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
       {topSlot && <div className="min-w-0 lg:col-start-2 lg:row-start-1">{topSlot}</div>}
-      <aside className="flex flex-col gap-8 lg:sticky lg:top-20 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-6 lg:pr-1">
+      <aside className="order-last flex flex-col gap-8 lg:order-none lg:sticky lg:top-20 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-6 lg:pr-1">
+        <p className="text-xs text-[var(--text-dim)]">
+          {localBookmarks.length} bookmark{localBookmarks.length !== 1 ? "s" : ""},{" "}
+          {totalTags} tag{totalTags !== 1 ? "s" : ""},{" "}
+          {collections.length} collection{collections.length !== 1 ? "s" : ""}
+        </p>
       {/* Collections */}
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
@@ -462,7 +467,7 @@ export default function DashboardClient({
                   setNewCollectionName("");
                 }
               }}
-              placeholder="Collection name..."
+              placeholder="Collection name…"
               autoFocus
               maxLength={100}
               aria-label="New collection name"
@@ -583,30 +588,6 @@ export default function DashboardClient({
       </aside>
 
       <div className="flex min-w-0 flex-col gap-5 lg:col-start-2 lg:row-start-2">
-      {/* Stats + Surprise me */}
-      <div className="flex items-center justify-between">
-        <p className="text-xs text-[var(--text-dim)]">
-          {localBookmarks.length} bookmark{localBookmarks.length !== 1 ? "s" : ""},{" "}
-          {totalTags} tag{totalTags !== 1 ? "s" : ""},{" "}
-          {collections.length} collection{collections.length !== 1 ? "s" : ""}
-        </p>
-        {localBookmarks.length > 0 && (
-          <button
-            onClick={handleSurpriseMe}
-            disabled={surpriseLoading}
-            aria-label="Show a random saved bookmark"
-            className="text-xs px-3 py-1.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-40 transition-colors duration-100 inline-flex items-center gap-1.5"
-          >
-            {surpriseLoading ? "…" : (
-              <>
-                <DiceIcon width={12} height={12} aria-hidden="true" />
-                Surprise me
-              </>
-            )}
-          </button>
-        )}
-      </div>
-
       {/* Active collection banner */}
       {activeCollection && activeCollectionName && (
         <div className="flex items-center justify-between rounded-[8px] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2">
@@ -639,7 +620,101 @@ export default function DashboardClient({
       )}
 
       {/* Sort + view controls — only when there are bookmarks */}
-      {localBookmarks.length > 0 && <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Control bar: search, sort, layout and surprise */}
+      <div className="flex flex-wrap items-center gap-2">
+        {/* Search */}
+        <div className="relative min-w-[12rem] flex-1">
+          <svg aria-hidden="true"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--accent)] pointer-events-none"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search bookmarks…"
+            aria-label="Search bookmarks"
+            className="w-full h-11 rounded-[6px] border border-[var(--border-2)] bg-[var(--surface)] pl-9 pr-16 text-sm text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)] transition-colors duration-100"
+          />
+          {query && (
+            <button
+              onClick={() => setQuery("")}
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-2 -mr-2 text-xs text-[var(--text-dim)] hover:text-[var(--text)] transition-colors"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        {localBookmarks.length > 0 && (
+          <>
+            {/* Sort and view: two segmented controls with the same height and style */}
+            <div role="radiogroup" aria-label="Sort bookmarks" className="segmented segmented-lg" onKeyDown={radioArrowKeys}>
+              {SORT_OPTIONS.map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={sort === value}
+                  tabIndex={sort === value ? 0 : -1}
+                  onClick={() => setSort(value)}
+                  className="segmented-item px-2.5 text-xs"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div role="radiogroup" aria-label="Layout" className="segmented segmented-lg" onKeyDown={radioArrowKeys}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={view === "list"}
+                tabIndex={view === "list" ? 0 : -1}
+                aria-label="List view"
+                onClick={() => setView("list")}
+                className="segmented-item w-8"
+              >
+                <List size={14} aria-hidden />
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={view === "grid"}
+                tabIndex={view === "grid" ? 0 : -1}
+                aria-label="Grid view"
+                onClick={() => setView("grid")}
+                className="segmented-item w-8"
+              >
+                <LayoutGrid size={14} aria-hidden />
+              </button>
+            </div>
+            <button
+                onClick={handleSurpriseMe}
+                disabled={surpriseLoading}
+                className="h-11 rounded-full px-4 text-sm border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-40 transition-colors duration-100 inline-flex items-center gap-1.5"
+              >
+                {surpriseLoading ? "…" : (
+                  <>
+                    <DiceIcon width={12} height={12} aria-hidden="true" />
+                    Random discovery
+                  </>
+                )}
+              </button>
+          </>
+        )}
+      </div>
+      {localBookmarks.length > 0 && (query || activeTag || activeCollection) && (
         <p className="text-xs text-[var(--text-dim)]">
           {filtered.length} result{filtered.length !== 1 ? "s" : ""}
           {activeCollectionName && (
@@ -658,50 +733,7 @@ export default function DashboardClient({
             </>
           )}
         </p>
-        <div className="flex items-center gap-2">
-          {/* Sort and view: two segmented controls with the same height and style */}
-          <div role="radiogroup" aria-label="Sort bookmarks" className="segmented" onKeyDown={radioArrowKeys}>
-            {SORT_OPTIONS.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={sort === value}
-                tabIndex={sort === value ? 0 : -1}
-                onClick={() => setSort(value)}
-                className="segmented-item px-2.5 text-xs"
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div role="radiogroup" aria-label="Layout" className="segmented" onKeyDown={radioArrowKeys}>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={view === "list"}
-              tabIndex={view === "list" ? 0 : -1}
-              aria-label="List view"
-              onClick={() => setView("list")}
-              className="segmented-item w-8"
-            >
-              <List size={14} aria-hidden />
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={view === "grid"}
-              tabIndex={view === "grid" ? 0 : -1}
-              aria-label="Grid view"
-              onClick={() => setView("grid")}
-              className="segmented-item w-8"
-            >
-              <LayoutGrid size={14} aria-hidden />
-            </button>
-          </div>
-        </div>
-      </div>}
+      )}
 
       {/* No bookmarks at all */}
       {localBookmarks.length === 0 && (
@@ -764,40 +796,6 @@ export default function DashboardClient({
         </div>
       )}
 
-      {/* Search */}
-      <div className="relative">
-        <svg aria-hidden="true"
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--accent)] pointer-events-none"
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search bookmarks..."
-          aria-label="Search bookmarks"
-          className="w-full h-11 rounded-[8px] border border-[var(--border-2)] bg-[var(--surface)] pl-9 pr-16 text-sm text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)] transition-colors duration-100"
-        />
-        {query && (
-          <button
-            onClick={() => setQuery("")}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-dim)] hover:text-[var(--text)] transition-colors"
-          >
-            Clear
-          </button>
-        )}
-      </div>
-
       {/* Bookmark list / grid */}
       {filtered.length > 0 &&
         (view === "grid" ? (
@@ -859,7 +857,7 @@ export default function DashboardClient({
         ))}
       </div>
 
-      {/* Surprise me modal */}
+      {/* Random discovery modal */}
       {(surpriseBookmark || surpriseError || surpriseLoading) && (
         <div
           role="dialog"

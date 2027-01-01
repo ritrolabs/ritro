@@ -6,12 +6,12 @@ import { escapeHtml } from "@/lib/html-escape";
 
 const STYLES = `
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f4f4f5; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-  .card { background: #fff; border-radius: 16px; padding: 48px 40px; max-width: 420px; text-align: center; box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+  .card { background: #fff; border-radius: 6px; padding: 48px 40px; max-width: 420px; text-align: center; box-shadow: 0 4px 24px #E4E4E7; }
   h1 { font-size: 22px; font-weight: 700; color: #0f0f0f; margin: 0 0 10px; }
-  p { font-size: 14px; color: #6b7280; line-height: 1.6; margin: 0 0 24px; }
-  button, a { display: inline-block; background: #F0A500; color: #0f0f0f; font-weight: 700; font-size: 14px; text-decoration: none; padding: 11px 28px; border-radius: 10px; border: none; cursor: pointer; }
+  p { font-size: 14px; color: #67676F; line-height: 1.6; margin: 0 0 24px; }
+  button, a { display: inline-block; background: #3E3A9C; color: #0f0f0f; font-weight: 700; font-size: 14px; text-decoration: none; padding: 11px 28px; border-radius: 6px; border: none; cursor: pointer; }
   .brand { font-size: 20px; font-weight: 700; color: #0f0f0f; margin-bottom: 24px; }
-  .dot { color: #F0A500; }
+  .dot { color: #3E3A9C; }
 `;
 
 function html(body: string): NextResponse {

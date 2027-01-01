@@ -14,7 +14,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
         <h1 className="font-serif text-4xl font-medium tracking-[-0.02em] text-[var(--text)]">
           Something went wrong on our side.
         </h1>
-        <p className="mt-4 text-[16px] leading-relaxed text-[var(--text-muted)]">
+        <p className="mt-4 text-[15px] leading-relaxed text-[var(--text-muted)]">
           Your saves are safe. Try again, and if it keeps happening, come back in a few minutes.
         </p>
         <div className="mt-8 flex items-center justify-center gap-5">

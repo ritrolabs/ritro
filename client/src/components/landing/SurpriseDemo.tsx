@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Shuffle } from "lucide-react";
 import { EXAMPLES } from "./examples";
 
-// Lets visitors try "Surprise me" on the example archive: each click brings back a different save
+// Lets visitors try "Random discovery" on the example archive: each click brings back a different save
 export default function SurpriseDemo() {
   const [pick, setPick] = useState<number | null>(null);
 
@@ -24,7 +24,7 @@ export default function SurpriseDemo() {
         className="group inline-flex h-11 items-center gap-2 rounded-[8px] border border-[var(--border-2)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--text)] shadow-[var(--shadow-lift)] transition-[transform,background-color] hover:-translate-y-0.5 hover:bg-[var(--surface-2)] active:translate-y-0"
       >
         <Shuffle size={15} aria-hidden className="text-[var(--accent)] transition-transform duration-300 group-hover:rotate-12" />
-        {save ? "Surprise me again" : "Try Surprise me"}
+        {save ? "Random discovery again" : "Try Random discovery"}
       </button>
 
       <p aria-live="polite" className="text-sm text-[var(--text-muted)]">

@@ -34,7 +34,7 @@ export default function SaveUrlForm() {
 
       if (!res.ok) {
         const data = await res.json();
-        setError(data.error ?? "something went wrong");
+        setError(data.error ?? "Could not save this link. Try again.");
         return;
       }
 
@@ -58,7 +58,7 @@ export default function SaveUrlForm() {
           type="url"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
-          placeholder="Paste a URL to save..."
+          placeholder="Paste a URL to save…"
           autoComplete="url"
           required
           className="flex-1 h-12 rounded-[8px] border border-[var(--border-2)] bg-[var(--surface)] px-4 text-sm text-[var(--text)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)] transition-colors duration-100"
@@ -78,7 +78,7 @@ export default function SaveUrlForm() {
         <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--text-dim)] flex-shrink-0">
           <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
         </svg>
-        <span className="text-xs text-[var(--text-dim)]">Save from any page using the</span>
+        <span className="text-xs text-[var(--text-dim)]">Save from any page:</span>
         <a
           ref={bookmarkletRef}
           href="#"
@@ -87,7 +87,7 @@ export default function SaveUrlForm() {
           className="text-xs text-[var(--accent)] hover:underline cursor-grab active:cursor-grabbing select-none"
           title="Drag this to your bookmarks bar"
         >
-          drag to bookmarks bar
+          drag this to your bookmarks bar
         </a>
       </div>
     </div>

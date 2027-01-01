@@ -235,7 +235,7 @@ export default function BookmarkCard({
               type="button"
               aria-label={`Remove from ${col.name}`}
               onClick={() => removeFromCollection(colId)}
-              className="inline-flex text-[var(--text-dim)] hover:text-[var(--error)] leading-none transition-colors"
+              className="inline-flex h-6 w-6 -mr-1.5 -my-1.5 items-center justify-center text-[var(--text-dim)] hover:text-[var(--error)] leading-none transition-colors"
             >
               <X size={12} strokeWidth={2} aria-hidden />
             </button>
@@ -329,7 +329,7 @@ export default function BookmarkCard({
                 onClick={deleteBookmark}
                 disabled={deleting}
                 aria-label="Delete bookmark"
-                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--error)] w-6 h-6 flex items-center justify-center rounded text-[var(--text-dim)] hover:text-[var(--error)] hover:bg-[var(--error-bg)] transition-[opacity,color,background-color] duration-100 disabled:opacity-30"
+                className="opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--error)] w-6 h-6 flex items-center justify-center rounded text-[var(--text-dim)] hover:text-[var(--error)] hover:bg-[var(--error-bg)] transition-[opacity,color,background-color] duration-100 disabled:opacity-30"
               >
                 <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
@@ -339,9 +339,9 @@ export default function BookmarkCard({
           </div>
 
           <span className="flex items-center gap-1.5">
-            <span className="font-data text-[13px] text-[var(--text-muted)]">{hostname}</span>
+            <span className="font-data text-xs text-[var(--text-muted)]">{hostname}</span>
             <span aria-hidden className="text-[var(--text-dim)]">·</span>
-            <time dateTime={bookmark.createdAt} title={`Saved ${savedFull}`} className="text-[12px] text-[var(--text-muted)]">
+            <time dateTime={bookmark.createdAt} title={`Saved ${savedFull}`} className="text-xs text-[var(--text-muted)]">
               {savedAgo}
             </time>
           </span>
@@ -398,7 +398,7 @@ export default function BookmarkCard({
               onClick={deleteBookmark}
               disabled={deleting}
               aria-label="Delete bookmark"
-              className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--error)] w-6 h-6 flex items-center justify-center rounded text-[var(--text-dim)] hover:text-[var(--error)] hover:bg-[var(--error-bg)] transition-[opacity,color,background-color] duration-100 disabled:opacity-30"
+              className="opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--error)] w-6 h-6 flex items-center justify-center rounded text-[var(--text-dim)] hover:text-[var(--error)] hover:bg-[var(--error-bg)] transition-[opacity,color,background-color] duration-100 disabled:opacity-30"
             >
               <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
@@ -416,9 +416,9 @@ export default function BookmarkCard({
 
         {/* Hostname */}
         <span className="flex items-center gap-1.5">
-          <span className="font-data text-[13px] text-[var(--text-muted)]">{hostname}</span>
+          <span className="font-data text-xs text-[var(--text-muted)]">{hostname}</span>
           <span aria-hidden className="text-[var(--text-dim)]">·</span>
-          <time dateTime={bookmark.createdAt} title={`Saved ${savedFull}`} className="text-[12px] text-[var(--text-muted)]">
+          <time dateTime={bookmark.createdAt} title={`Saved ${savedFull}`} className="text-xs text-[var(--text-muted)]">
             {savedAgo}
           </time>
         </span>
@@ -437,7 +437,7 @@ export default function BookmarkCard({
                 onClick={() => removeTag(tag.id)}
                 // A tag still saving has no real id to delete yet
                 disabled={removingIds.has(tag.id) || tag.id.startsWith("temp-")}
-                className="inline-flex text-[var(--text-dim)] hover:text-[var(--error)] disabled:opacity-40 leading-none"
+                className="inline-flex h-6 w-6 -mr-1.5 -my-1.5 items-center justify-center text-[var(--text-dim)] hover:text-[var(--error)] disabled:opacity-40 leading-none"
               >
                 <X size={12} strokeWidth={2} aria-hidden />
               </button>

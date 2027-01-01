@@ -12,7 +12,7 @@ export default function NotFound() {
         <h1 className="font-serif text-4xl font-medium tracking-[-0.02em] text-[var(--text)]">
           This page isn&apos;t in the archive.
         </h1>
-        <p className="mt-4 text-[16px] leading-relaxed text-[var(--text-muted)]">
+        <p className="mt-4 text-[15px] leading-relaxed text-[var(--text-muted)]">
           The link may be old or mistyped. Your saves are safe where you left them.
         </p>
         <Link

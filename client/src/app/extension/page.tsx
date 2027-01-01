@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 
 const STEPS: [title: string, body: React.ReactNode][] = [
   ["Get the code", <>Download or clone the repository and keep the folder somewhere permanent. Chrome loads the extension from it.</>],
-  ["Open the extensions page", <>Go to <code className="font-data text-[13px] text-[var(--text)]">chrome://extensions</code> and switch on <strong className="font-medium text-[var(--text)]">Developer mode</strong> in the top right corner.</>],
-  ["Load it", <>Click <strong className="font-medium text-[var(--text)]">Load unpacked</strong> and choose the <code className="font-data text-[13px] text-[var(--text)]">extension</code> folder inside the repository.</>],
+  ["Open the extensions page", <>Go to <code className="font-data text-xs text-[var(--text)]">chrome://extensions</code> and switch on <strong className="font-medium text-[var(--text)]">Developer mode</strong> in the top right corner.</>],
+  ["Load it", <>Click <strong className="font-medium text-[var(--text)]">Load unpacked</strong> and choose the <code className="font-data text-xs text-[var(--text)]">extension</code> folder inside the repository.</>],
   ["Pin it", <>Open the puzzle piece menu in the toolbar and pin Ritro so it&apos;s one click away.</>],
 ];
 
@@ -37,12 +37,12 @@ export default function ExtensionPage() {
           <h2 className="font-serif text-[clamp(1.75rem,3.5vw,2.5rem)] font-medium leading-tight tracking-[-0.02em]">
             Install it in a minute.
           </h2>
-          <p className="mt-4 text-[16px] leading-relaxed text-[var(--text-muted)]">
+          <p className="mt-4 text-[15px] leading-relaxed text-[var(--text-muted)]">
             The Chrome Web Store listing is on its way. Until then, load it straight from the open source
             code. It works in Chrome, Edge, Brave and Arc.
           </p>
           <div className="mt-6 flex items-center gap-2 rounded-[6px] border border-[var(--border-2)] bg-[var(--surface)] py-1.5 pl-4 pr-1.5 w-fit max-w-full">
-            <span className="min-w-0 truncate font-data text-[13px] text-[var(--text)]">git clone {GITHUB_URL}.git</span>
+            <span className="min-w-0 truncate font-data text-xs text-[var(--text)]">git clone {GITHUB_URL}.git</span>
             <CopyButton text={`git clone ${GITHUB_URL}.git`} />
           </div>
         </div>
@@ -51,7 +51,7 @@ export default function ExtensionPage() {
             <li key={title} className="flex gap-5 bg-[var(--surface)] p-6">
               <span className="font-serif text-3xl font-medium leading-none text-[var(--accent)]">{i + 1}</span>
               <div>
-                <h3 className="text-[16px] font-medium text-[var(--text)]">{title}</h3>
+                <h3 className="text-[15px] font-medium text-[var(--text)]">{title}</h3>
                 <p className="mt-1 text-[15px] leading-relaxed text-[var(--text-muted)]">{body}</p>
               </div>
             </li>
@@ -75,7 +75,7 @@ export default function ExtensionPage() {
           The extension signs in with email and password. If you joined with Google or GitHub,{" "}
           <Link href="/auth" className="text-[var(--accent)] underline underline-offset-2">set a password</Link> first
           with &quot;Forgot password?&quot;. Change the shortcut at{" "}
-          <code className="font-data text-[13px]">chrome://extensions/shortcuts</code>.
+          <code className="font-data text-xs">chrome://extensions/shortcuts</code>.
         </p>
       </section>
 
@@ -86,7 +86,7 @@ export default function ExtensionPage() {
           </h2>
         </div>
         <div className="reveal md:col-span-7">
-          <p className="text-[16px] leading-relaxed text-[var(--text-muted)]">
+          <p className="text-[15px] leading-relaxed text-[var(--text-muted)]">
             Drag this button to your bookmarks bar once. Then, on any page in any browser, click it to save
             that page to Ritro.
           </p>

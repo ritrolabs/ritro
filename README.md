@@ -23,7 +23,7 @@ Save in a second, let AI tag it, and Ritro brings it back once you've forgotten 
 
 Most bookmarks are saved once and never opened again. Ritro is built around the part other tools leave out: **getting things back to you.**
 
-- **It comes back.** Every morning, up to five things from your archive arrive in your inbox. When you have a minute, *Surprise me* pulls out one you've forgotten.
+- **It comes back.** Every morning, up to five things from your archive arrive in your inbox. When you have a minute, *Random discovery* pulls out one you've forgotten.
 - **Saving is instant.** Paste a link, click the extension, press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>, or use the bookmarklet in any browser. Nothing waits on the AI.
 - **It files itself.** Ritro reads each page's title, description and preview image, and a few seconds later Gemini adds tags. Add your own tags or sort saves into collections if you like.
 - **Find it with the words you remember.** Search looks across titles, descriptions and tags at once. Filter by tag or collection.
@@ -50,7 +50,7 @@ flowchart LR
 
 1. **Save.** The API checks the link is public (no internal addresses, including after redirects), reads its metadata, stores the bookmark and replies straight away.
 2. **Tag.** It puts the bookmark's ID on a QStash queue. QStash calls a signed worker route, which asks Gemini for 3 to 5 tags and stores them. Failed jobs are retried, and a daily job re-queues anything that slipped through.
-3. **Bring back.** A daily job emails each user up to five saves. *Surprise me* on the dashboard picks one at random.
+3. **Bring back.** A daily job emails each user up to five saves. *Random discovery* on the dashboard picks one at random.
 
 Rate limiting (Upstash Redis) protects saving, tagging and collections.
 
@@ -191,7 +191,7 @@ What Ritro stores, and which services process it, is set out in the [privacy pol
 
 - [x] Website, Chrome extension and bookmarklet
 - [x] Background AI tagging, collections, search
-- [x] Daily digest and *Surprise me*
+- [x] Daily digest and *Random discovery*
 - [x] Data export and account deletion
 - [ ] Chrome Web Store listing
 - [ ] Google and GitHub sign-in in the extension
