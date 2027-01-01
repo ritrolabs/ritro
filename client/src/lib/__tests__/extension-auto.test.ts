@@ -141,4 +141,20 @@ describe("automatic suggestions", () => {
     expect(page.session).toEqual({});
     expect(page.badge).toHaveBeenLastCalledWith({ text: "", tabId: 1 });
   });
+
+  it("doesn't keep a dismissed save that is hidden on the current page", async () => {
+    const dismissed: string[] = [];
+    const { visit, tab, chrome, session } = load({
+      dismissed,
+      saves: [{ id: "s1", url: "https://docs.example.com/joins?v=1", title: "Self" }],
+    });
+    tab.url = "https://docs.example.com/joins?v=1";
+    const set = chrome.storage.session.set;
+    chrome.storage.session.set = async (values) => {
+      dismissed.push("s1");
+      await set(values);
+    };
+    await visit();
+    expect(session).toEqual({});
+  });
 });

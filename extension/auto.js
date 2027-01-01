@@ -12,7 +12,8 @@ function setSuggestionBadge(tabId, on) {
 // badge is set, so a dismissal that lands while we were working always wins.
 async function showSuggestionBadge(tabId, on, save) {
   setSuggestionBadge(tabId, on);
-  if (!on) return;
+  // Checked even with the badge off: a cached save can be shown later, on another query string
+  if (!save) return;
   const { dismissed_saves = [] } = await chrome.storage.local.get("dismissed_saves");
   if (!dismissed_saves.includes(save.id)) return;
   await chrome.storage.session.remove(suggestionKey(tabId));
